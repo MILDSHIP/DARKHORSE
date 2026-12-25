@@ -3126,7 +3126,11 @@ function buildWeeklyPack(){
     });
   });
   const horses={};
-  hNames.forEach(nm=>{if(HORSE_MAP.has(nm))horses[nm]=HORSE_MAP.get(nm)});
+  hNames.forEach(nm=>{
+    if(!HORSE_MAP.has(nm))return;
+    const c=HORSE_MAP.get(nm);
+    horses[nm]={...c,all_runs:(c.all_runs||[]).map(r=>{const x={...r};delete x.L;return x})};
+  });
   const targetCrs=new Set(DAY_RACES.map(it=>it.race.venue+'|'+it.race.surf+'|'+it.race.dist));
   const relRecs=[],crsLapCnt=new Map();
   RECS.forEach(rec=>{
@@ -3138,7 +3142,7 @@ function buildWeeklyPack(){
     const isTargetCrs=rec.lap&&targetCrs.has(ck)&&(crsLapCnt.get(ck)||0)<60;
     if(runKeys.has(k)||hasHorse||isTargetCrs){
       if(isTargetCrs)crsLapCnt.set(ck,(crsLapCnt.get(ck)||0)+1);
-      relRecs.push({id:rec.id,title:rec.title,race:rec.race,res:rec.res,lap:rec.lap,corners:rec.corners,horses:(rec.horses||[]).map(h=>({no:h.no,name:h.name,odds:h.odds,wt:h.wt,jk:h.jk,sire:h.sire,dam:h.dam,damsire:h.damsire,breeder:h.breeder,out:h.out,runs:[]}))});
+      relRecs.push({id:rec.id,title:rec.title,race:rec.race,res:rec.res,lap:rec.lap,corners:rec.corners,horses:(rec.horses||[]).map(h=>({no:h.no,name:h.name,odds:h.odds,wt:h.wt,jk:h.jk,out:h.out,runs:[]}))});
     }
   });
   const svR=RACE,svH=H;
@@ -3160,21 +3164,25 @@ function buildWeeklyPack(){
     }))));
     crsCache.sw=swOut;
   }
+  const doneCk=new Set(),doneTk=new Set();
   DAY_RACES.forEach(item=>{
     RACE=item.race;H=item.hs;
-    const goings=[...new Set([item.gdSel||RACE.going||RACE.g0||'良','良','稍重','重','不良'])];
-    goings.forEach(g=>{
+    const io=RACE.io||guessIO(RACE.venue,RACE.surf,RACE.dist,(RACE.cond||'')+(RACE.title||''));
+    ['良','稍重','重','不良'].forEach(g=>{
       RACE.going=g;
-      const ck=[RACE.venue,RACE.surf,RACE.dist,RACE.io||guessIO(RACE.venue,RACE.surf,RACE.dist,(RACE.cond||'')+(RACE.title||'')),g,''].join('|');
-      const sr=sireStats();
-      if(sr&&!crsCache.sr[ck])crsCache.sr[ck]={...sr,map:serMap(sr.map),dmap:serMap(sr.dmap)};
-      const jk=jkStats();
-      if(jk&&!crsCache.jk[ck])crsCache.jk[ck]={...jk,map:serMap(jk.map),dmap:serMap(jk.dmap)};
-      const db=dbStats();
-      if(db&&!crsCache.db[ck])crsCache.db[ck]={...db,map:serMap(db.map),dmap:serMap(db.dmap)};
+      const ck=[RACE.venue,RACE.surf,RACE.dist,io,g,''].join('|');
+      const slimSt=st=>st?{lab:st.lab,nrec:st.nrec,tot:st.tot,map:serMap(st.map),dmap:serMap(st.dmap)}:null;
+      if(!doneCk.has(ck)){
+        doneCk.add(ck);
+        crsCache.sr[ck]=slimSt(sireStats());
+        crsCache.jk[ck]=slimSt(jkStats());
+        crsCache.db[ck]=slimSt(dbStats());
+      }
       const tk=[RACE.venue,RACE.surf,RACE.dist,g==='良'?'良':'道悪',curRk()].join('|');
-      const tr=trendStats();
-      if(tr&&!crsCache.tr[tk])crsCache.tr[tk]=tr;
+      if(!doneTk.has(tk)){
+        doneTk.add(tk);
+        const tr=trendStats();if(tr)crsCache.tr[tk]=tr;
+      }
     });
   });
   RACE=svR;H=svH;
@@ -3198,7 +3206,8 @@ function exportWeeklyPack(){
     const t=JSON.stringify(pack),blob=new Blob([t],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download='weekly-pack.json';document.body.appendChild(a);a.click();document.body.removeChild(a);
     setTimeout(()=>URL.revokeObjectURL(url),5000);
-    $('#msg').textContent=`当週パックを書き出しました(レース${pack.dayRaces.length}R・馬${Object.keys(pack.horses).length}頭・過去ラップ${pack.rec.length}件・${(t.length/1048576).toFixed(2)}MB)。weekly-pack.json をGitHubにアップロードしてください。`;
+    const mb=x=>(JSON.stringify(x).length/1048576).toFixed(2)+'MB';
+    $('#msg').textContent=`当週パック書き出し完了: 合計${(t.length/1048576).toFixed(2)}MB（馬${mb(pack.horses)} / 過去ラップ${mb(pack.rec)} / コース統計${mb(pack.crsCache)} / 重賞${mb(pack.graded)}）`;
   }catch(e){$('#msg').textContent='当週パックの書き出しに失敗: '+e.message}
 }
 
@@ -3220,9 +3229,10 @@ async function applyWeeklyPack(d){
   }
   if(d.crsCache){
     const desMap=a=>new Map(Array.isArray(a)?a:[]);
-    Object.entries(d.crsCache.sr||{}).forEach(([k,v])=>SR_CACHE.set(k,{...v,map:desMap(v.map),dmap:desMap(v.dmap)}));
-    Object.entries(d.crsCache.jk||{}).forEach(([k,v])=>JK_CACHE.set(k,{...v,map:desMap(v.map),dmap:desMap(v.dmap)}));
-    Object.entries(d.crsCache.db||{}).forEach(([k,v])=>DB_CACHE.set(k,{...v,map:desMap(v.map),dmap:desMap(v.dmap)}));
+    const rebSt=(v,mn,dmn)=>{if(!v)return null;const map=desMap(v.map),dmap=desMap(v.dmap),fin=(mp,m)=>[...mp.entries()].filter(([,a])=>a.n>=m).map(([s,a])=>({s,...a})).sort((a,b)=>b.rate-a.rate||b.n-a.n),rank=fin(map,mn),drank=fin(dmap,dmn);return{...v,map,dmap,rank,top:rank.slice(0,5),drank,dtop:drank.slice(0,5)}};
+    Object.entries(d.crsCache.sr||{}).forEach(([k,v])=>{const o=rebSt(v,SR_MIN,SR_MIN);if(o)SR_CACHE.set(k,o)});
+    Object.entries(d.crsCache.jk||{}).forEach(([k,v])=>{const o=rebSt(v,JK_MIN,JK_MIN);if(o)JK_CACHE.set(k,o)});
+    Object.entries(d.crsCache.db||{}).forEach(([k,v])=>{const o=rebSt(v,3,20);if(o)DB_CACHE.set(k,o)});
     Object.entries(d.crsCache.tr||{}).forEach(([k,v])=>TREND_CACHE.set(k,v));
     if(d.crsCache.wet){
       ['T','D'].forEach(sf=>{

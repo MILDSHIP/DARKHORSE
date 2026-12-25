@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.26.3';
+const APP_VER = '2026.12.26.4';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -114,8 +114,8 @@ td input[type=number]{width:70px;text-align:right;padding:3px}td input.fc{width:
 .stl{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;align-items:center;font-size:13px}.stl b{font-weight:600}
 .pl{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line);font-size:13px}
 .cutn{opacity:.45;text-decoration:line-through}.pd .sub{margin:2px 0 8px}#ped{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
-#bz{max-height:76vh;overflow:auto}
-.ut th{position:sticky;top:0;z-index:3;background:var(--card);box-shadow:0 1px 0 var(--line)}
+#bz{overflow-x:auto;overflow-y:visible;overscroll-behavior-x:contain}
+.ut th{position:sticky;top:40px;z-index:3;background:var(--card);box-shadow:0 1px 0 var(--line)}
 .ut th,.ut td{vertical-align:top;padding:4px 4px;font-size:12.5px}
 .ut td:nth-child(1),.ut th:nth-child(1){position:sticky;left:0;z-index:2;background:var(--card);min-width:76px;max-width:76px;text-align:center}
 .ut td:nth-child(2),.ut th:nth-child(2){position:sticky;left:76px;z-index:2;background:var(--card);min-width:152px;max-width:165px;text-align:left;white-space:normal;box-shadow:2px 0 4px rgba(0,0,0,.06)}
@@ -2051,7 +2051,7 @@ function nwBase(h,S){if(S.nwb)return S.nwb;const keys={gold:0,sf:0,hp:0,mk:0,gb:
   const top=fam.slice().sort((a,b)=>Math.max(0,...runs.map(m=>m.v[b]))-Math.max(0,...runs.map(m=>m.v[a])))[0];
   const g85=runs.filter(m=>fam.some(k=>m.gk[k]&&m.v[k]>=.85)).length,g88=runs.filter(m=>fam.some(k=>m.gk[k]&&m.v[k]>=.88)).length,c78=fv.filter(v=>v>=.78).length,c75=fv.filter(v=>v>=.75).length,t3=top3r(h),mei=c75>=2&&t3&&t3.r>=.80&&t3.n>=3&&slumpCnt===0,bake=g85>=2||(g88>=1&&c78>=3);
   fam.forEach(k=>{const vals=runs.map(m=>m.v[k]).filter(v=>v>0).sort((a,b)=>b-a),t1=vals[0]||0,t2=vals[1],cont=t1*.65+(t2!=null?t2:t1*.65)*.35;peak[k]=t1;let kk=+cont.toFixed(3),rk='';
-   if(t1>0&&k===top){if(bake){rk='bakemono';kk=+(.35+cont).toFixed(3)}else if(mei){rk='meiba';kk=+(.22+cont).toFixed(3)}else if(gekisoCnt>=1&&slumpCnt>=1){rk='muragake';kk=+(.15+cont).toFixed(3)}else if(gekisoCnt>=1&&slumpCnt===0){kk=+(.10+cont).toFixed(3)}}
+   if(t1>0&&k===top){if(bake){rk='bakemono';kk=+(.35+cont).toFixed(3)}else if(mei){rk='meiba';kk=+(.22+cont).toFixed(3)}else if(gekisoCnt>=1){kk=+(.10+cont).toFixed(3)}}
    ranks[k]=rk;keys[k]=t1>0?kk:0})});
  const commonSc=Math.min(1.45,Object.values(keys).reduce((a,b)=>a+b,0)),pks=Object.keys(peak),peakKey=pks.reduce((a,k)=>peak[k]>peak[a]?k:a,pks[0]),peakVal=peak[peakKey],others=pks.filter(k=>k!==peakKey),otherAvg=others.reduce((a,k)=>a+peak[k],0)/others.length,edge=Math.max(0,peakVal-otherAvg);
  return(S.nwb={keys,ranks,peak,peakKey,peakVal,edge,commonSc,slumpCnt,gRun,runs,bd:Object.keys(keys).filter(k=>keys[k]>0),sc:commonSc})}
@@ -2131,7 +2131,13 @@ function nwNoise(h,S,scn,D,cx){cx=cx||{};const o={tags:[],pts:{},recSc:0,riskSc:
  {const gapD=p0&&p0.date&&RACE.date?dd(RACE.date,p0.date):0,ext=p0&&D-p0.dist>=200&&px&&px.nr&&px.nr.finDrop!=null&&px.nr.finDrop>=.30;if(ext||(f<.45&&gapD>=70&&scn==='hi'))add('rExt',-.35,ext?'前走先行して終い大きく減速のうえ今回は距離延長(ガス欠リスク)':'休み明けの差し馬でハイペース想定(折り合いを欠き前傾追走のリスク)')}
  return o}
 const nwBadgeHtml=r=>{if(!r||!r.nw)return'';const pill=(t,c,b)=>`<span style="display:inline-block;font-size:11px;padding:0 4px;margin-left:3px;border-radius:8px;border:1px solid ${c};color:${c};${b||''}white-space:nowrap">${t}</span>`;let o='';
- NW_ST.forEach(k=>{const rk=r.nw.ranks&&r.nw.ranks[k];if(rk==='bakemono')o+=pill(NW_LB[k]+'[化け物級]','#8e2bb5','font-weight:700;background:rgba(142,43,181,0.14);');else if(rk==='meiba')o+=pill(NW_LB[k]+'[名馬級]','#b8860b','font-weight:700;background:#fff8dc;');else if(rk==='muragake')o+=pill(NW_LB[k]+'[ムラ駆け]','#c0392b','font-weight:700;background:rgba(192,57,43,0.10);')});
+ NW_ST.forEach(k=>{const rk=r.nw.ranks&&r.nw.ranks[k];if(rk==='bakemono')o+=pill(NW_LB[k]+'[化け物級]','#8e2bb5','font-weight:700;background:rgba(142,43,181,0.14);');else if(rk==='meiba')o+=pill(NW_LB[k]+'[名馬級]','#b8860b','font-weight:700;background:#fff8dc;')});
+ const pk=r.h&&r.h.pk;
+ if(pk&&pk.n>=4&&pk.delta>=.15&&pk.prof){
+   let posCnt=0,negCnt=0;
+   Object.keys(pk.prof).forEach(a=>Object.values(pk.prof[a]).forEach(v=>{if(v>=.12)posCnt++;else if(v<=-.12)negCnt++}));
+   if(posCnt>=1&&posCnt<=2&&negCnt>=2)o+=pill('🎯条件特化('+pkPct(pk.delta)+')','#d9480f','font-weight:700;background:#fff4e6;');
+ }
  return o};
 const nwDetailHtml=r=>{if(!r||!r.nw)return'';const f=x=>(x>=0?'+':'')+x.toFixed(2),b=r.nw,ln=b.runs.map(m=>`${m.i+1}走前 ${esc(m.x.r.venue||'')}${m.x.r.surf==='T'?'芝':'ダ'}${m.x.r.dist}: 瞬発力${f(m.d)} 機動力${m.adv>=0?'+':''}${m.adv}頭 持久力${f(m.surv||0)} 着差${m.mg>=99?'不明':m.mg.toFixed(1)}${m.flt<1?' (クラス補正×'+m.flt+')':''} ${Object.keys(m.v).filter(k=>m.v[k]>0).map(k=>NW_LB[k]+m.v[k].toFixed(2)+(m.gk[k]?'【激走】':'')).join(' ')}`).join('<br>');
  return `<div class="sub" style="margin-top:4px"><b>強さ6指標</b> ${nwBadgeHtml(r)||'バッジ該当なし'}<br>共通能力: ${(b.commonSc||0).toFixed(2)} / とがり実効: ${(b.spikeSc||0).toFixed(2)} (ピーク:${(b.peakVal||0).toFixed(2)} × 適合:${(b.fit||1).toFixed(2)}倍)${b.fitNotes&&b.fitNotes.length?' ['+b.fitNotes.map(esc).join(' / ')+']':''}<br>内部スコア: ${NW_ST.filter(k=>b.keys[k]>0).map(k=>NW_LB[k]+b.keys[k].toFixed(2)).join(' ')||'なし'} / 巻き返し余力${f(b.noise.recSc||0)} / 弱点リスク${f(b.noise.riskSc||0)}<br>${ln||'ラップ評価できる走なし'}${b.noise.notes.length?'<br>'+b.noise.notes.map(esc).join('<br>'):''}</div>`};
@@ -3137,7 +3143,11 @@ g('dktop').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
 g('dkout').onclick=()=>{const o=g('out');if(o)o.scrollIntoView({behavior:'smooth'})};
 let t=null;src.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{const v=src.value;if(v.trim().length>100){src.value='';g('dkmsg').textContent='読み込み中…';setTimeout(()=>{load(v);g('dkmsg').textContent=g('msg').textContent||'読み込みました'},30)}},30)};
 new MutationObserver(()=>{g('dkmsg').textContent=g('msg').textContent}).observe(g('msg'),{childList:true,characterData:true,subtree:true});
-document.body.style.paddingBottom='70px'})();
+document.body.style.paddingBottom='70px';
+let sx=0,sy=0,sl0=0,lock='';
+document.addEventListener('touchstart',e=>{const bz=e.target.closest&&e.target.closest('#bz');if(!bz||e.touches.length!==1){lock='';return}sx=e.touches[0].clientX;sy=e.touches[0].clientY;sl0=bz.scrollLeft;lock=''},{passive:true});
+document.addEventListener('touchmove',e=>{const bz=e.target.closest&&e.target.closest('#bz');if(!bz||e.touches.length!==1)return;const dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;if(!lock&&(Math.abs(dx)>6||Math.abs(dy)>6))lock=Math.abs(dx)>Math.abs(dy)?'x':'y';if(lock==='x'){e.preventDefault();bz.scrollLeft=sl0-dx}else if(lock==='y'){bz.scrollLeft=sl0}},{passive:false});
+})();
 
 /* ===== 当週限定・軽量パック書き出し ＆ GitHub自動同期 ===== */
 function buildWeeklyPack(){

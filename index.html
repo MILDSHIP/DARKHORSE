@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.26.1';
+const APP_VER = '2026.12.26.2';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -43,7 +43,7 @@ const APP_VER = '2026.12.26.1';
 .daybar{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0}
 .dayrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
 .dayven{font-weight:800;font-size:13px;min-width:3.2em;color:var(--g)}
-.rtab{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:13px;font-weight:700;cursor:pointer;margin:0;display:inline-flex;align-items:center;gap:4px}
+.rtab{touch-action:manipulation;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:13px;font-weight:700;cursor:pointer;margin:0;display:inline-flex;align-items:center;gap:4px}
 .rtab.on{background:var(--g);color:var(--card);border-color:var(--g)}
 .rtab.hot{border-color:#d4af37;box-shadow:0 0 0 1px rgba(212,175,55,.4)}
 .cd-badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:13px;font-weight:700;vertical-align:middle;margin-left:8px}
@@ -1945,9 +1945,16 @@ function simEvalMs(){const d=RACE&&RACE.date,t=d instanceof Date?+d:+new Date(St
 function simBase(){const key='b|'+SIMK();if(SIM_C.has(key))return SIM_C.get(key);const ev=simEvalMs(),g=new Map();
  RECS.forEach(r=>{const q=r.race;if(!r.lap||!q||!q.dist||!q.date)return;const t=+new Date(String(q.date).slice(0,10));if(isNaN(t)||t>=ev||ev-t>730*864e5)return;const sum=r.lap.reduce((a,b)=>a+b,0);if(!(sum>0))return;const k=q.venue+'|'+q.surf+'|'+q.dist+'|'+gdc(q.going);(g.get(k)||g.set(k,[]).get(k)).push({p:sum/(q.dist/200),y:ev-t<=365*864e5})});
  const m=new Map(),med=a=>{a=a.slice().sort((x,y)=>x-y);return a[a.length>>1]};g.forEach((a,k)=>{const y=a.filter(x=>x.y);m.set(k,med((y.length>=3?y:a).map(x=>x.p)))});SIM_C.set(key,m);return m}
-function calcDailyVariant(date,venue,sf,going){const key='v|'+SIMK()+'|'+date+'|'+venue+'|'+sf+'|'+gdc(going);if(SIM_C.has(key))return SIM_C.get(key);const base=simBase(),ps=[];
- RECS.forEach(r=>{const q=r.race;if(!r.lap||!q||!q.dist||String(q.date).slice(0,10)!==date||q.venue!==venue||q.surf!==sf||gdc(q.going)!==gdc(going))return;const sum=r.lap.reduce((a,b)=>a+b,0),b=base.get(q.venue+'|'+q.surf+'|'+q.dist+'|'+gdc(q.going));if(sum>0&&b!=null)ps.push(sum/(q.dist/200)-b)});
- const v=ps.length>=2?ps.reduce((a,b)=>a+b,0)/ps.length:0;SIM_C.set(key,v);return v}
+let DV_SIG='',DV_MAP=new Map();
+function calcDailyVariant(date,venue,sf,going){
+ const sig=SIMK()+'|'+RECS.length;
+ if(sig!==DV_SIG){
+  DV_SIG=sig;DV_MAP=new Map();const base=simBase();
+  RECS.forEach(r=>{const q=r.race;if(!r.lap||!q||!q.dist||!q.date)return;const sum=r.lap.reduce((a,b)=>a+b,0);if(!(sum>0))return;const gd=gdc(q.going),b=base.get(q.venue+'|'+q.surf+'|'+q.dist+'|'+gd);if(b==null)return;const k=String(q.date).slice(0,10)+'|'+q.venue+'|'+q.surf+'|'+gd;(DV_MAP.get(k)||DV_MAP.set(k,[]).get(k)).push(sum/(q.dist/200)-b)});
+ }
+ const ps=DV_MAP.get(date+'|'+venue+'|'+sf+'|'+gdc(going));
+ return(ps&&ps.length>=2)?ps.reduce((a,b)=>a+b,0)/ps.length:0;
+}
 /* finDrop = ラスト1F − ラスト2F。+は失速(減点)・0/−は維持/加速(加点)。馬ごとの上がり差を半分反映 */
 function normalizeHorseRunLap(h,r){const dk=simD(r),k='n|'+SIMK()+'|'+h.name+'|'+dk+'|'+r.venue+'|'+r.dist;if(SIM_C.has(k))return SIM_C.get(k);let out=null;
  try{const o=rinfo(r),T=tsec(o.tm),F3=f3v(o),sf=r.surf==='T'?'T':'D',n=(r.dist||0)/200;
@@ -2462,7 +2469,7 @@ ${(V8=v8Calc(hs),'')}${simPanelHtml(hs,PC)}
  document.querySelectorAll('.sts:not(.pds)').forEach(c=>c.onchange=()=>{const h=H.find(x=>x.no==c.dataset.no),k=fk(h);if(c.value)STO.set(k,c.value);else STO.delete(k);svsto();MEMO.clear();RECV++;render()});
  document.querySelectorAll('.pds').forEach(c=>c.onchange=()=>{const h=H.find(x=>x.no==c.dataset.no),k=fk(h);if(c.value)PAD.set(k,c.value);else PAD.delete(k);svpad();render();if(CUR_DAY_KEY){saveDayCache();renderDayTabs()}});
  document.querySelectorAll('th.sk,.skb').forEach(t=>t.onclick=e=>{e.stopPropagation();const k=t.dataset.sk;if(SK===k)SD=-SD;else{SK=k;SD=1}render()});[['#v8cp','#v8cm'],['#v8cp2','#v8cm2']].forEach(([bi,mi])=>{const cb=$(bi);if(cb)cb.onclick=()=>{const t=cb.dataset.t,m=$(mi),ok=()=>{if(m)m.textContent=' コピーしました'},ng=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let r=false;try{r=document.execCommand('copy')}catch(e){}a.remove();if(m)m.textContent=r?' コピーしました':' コピーできませんでした'};try{navigator.clipboard.writeText(t).then(ok,ng)}catch(e){ng()}}});document.querySelectorAll('.tkb').forEach(b=>b.onclick=()=>{TV=+b.dataset.k;document.querySelectorAll('.tkv').forEach((e,i)=>e.style.display=i===TV?'':'none');document.querySelectorAll('.tkb').forEach((x,i)=>x.classList.toggle('on',i===TV))});
- };bind();RENDER_CACHE.set(rk0,{k:rk0,html:html0,bind,v8:V8,simr:SIMR,simg:(typeof SIMG!=='undefined'?SIMG:null),radar:RADAR_BUILD});if(RENDER_CACHE.size>30)RENDER_CACHE.delete(RENDER_CACHE.keys().next().value);renderPost(fno,sl,sy)}
+ };bind();const maxRC=window.innerWidth<=768?6:30;RENDER_CACHE.set(rk0,{k:rk0,html:html0,bind,v8:V8,simr:SIMR,simg:(typeof SIMG!=='undefined'?SIMG:null),radar:RADAR_BUILD});while(RENDER_CACHE.size>maxRC)RENDER_CACHE.delete(RENDER_CACHE.keys().next().value);renderPost(fno,sl,sy)}
 const revR=r=>({...r,date:new Date(r.date)}),revH=h=>({...h,runs:h.runs.map(r=>{const t=(r.ct||'')+' '+((r.o&&r.o.w)||'');return{...r,date:new Date(r.date),local:!!r.local&&!OV_RE.test(String(r.venue||'').trim())&&!GR_RE.test(String(r.ct||'')),mgk:r.mgk!=null?r.mgk:(r.margin!=null&&r.margin!==.5),rk:gradeRkN(r.venue,r.ct,r.rk!=null?r.rk:(LV[r.cls]??1)),a3:r.a3!=null?r.a3:(/3歳/.test(t)&&!/3歳以上/.test(t)),slowStart:!!r.slowStart,slowReact:!!r.slowReact,trackCourse:r.trackCourse||''}})});
 function dbOpen(){return new Promise(res=>{try{const q=indexedDB.open('keiba',2);q.onupgradeneeded=()=>{const db=q.result;if(!db.objectStoreNames.contains('recs'))db.createObjectStore('recs',{keyPath:'id'});if(!db.objectStoreNames.contains('horses'))db.createObjectStore('horses',{keyPath:'name'})};q.onsuccess=()=>{IDB=q.result;res(true)};q.onerror=()=>res(false)}catch(e){res(false)}})}
 const dbTx=m=>IDB.transaction('recs',m).objectStore('recs');
@@ -2875,7 +2882,11 @@ function updateCurrentDayBadge(){
 function selectDayRace(key,doRender=true){
  const item=DAY_RACES.find(x=>x.key===key);if(!item)return;
  CUR_DAY_KEY=key;RACE=item.race;H=item.hs;LT=RACE.title;$('#gd').value=item.gdSel||'';$('#rkOv').value=item.rkSel||'';
- if(doRender){render();renderDayTabs()}
+ if(doRender){
+  document.querySelectorAll('.rtab').forEach(b=>b.classList.toggle('on',b.dataset.k===key));
+  const out=$('#out');if(out)out.style.opacity='0.5';
+  setTimeout(()=>{try{render()}catch(e){if($('#msg'))$('#msg').textContent='表示エラー: '+e.message}finally{if($('#out'))$('#out').style.opacity='1';renderDayTabs()}},16);
+ }
 }
 function upsertDayRace(newRace,newHs,isNK,skipHeavy){
  const key=dayKeyOf(newRace),idx=DAY_RACES.findIndex(x=>x.key===key);

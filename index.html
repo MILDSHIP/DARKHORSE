@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.26.5';
+const APP_VER = '2026.12.26.6';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -2212,7 +2212,7 @@ function sweetEval(h,D,cp){const all=(h.runsAll||allRuns(h)||[]).filter(r=>!r.sk
  if(cp&&cp.toughIdx>=.35&&D>=1800&&sw&&dw&&sw.sweetDist<D-200&&dw.sweetDist<D-200){lw=true;add(-.85,`タフなコース(タフ指数${cp.toughIdx.toFixed(2)})で今回${D}mは父(${sw.sweetDist}m)・母父(${dw.sweetDist}m)とも距離超過の血統距離限界`)}else if(cp&&cp.toughIdx>=.35&&D>=1600&&D-src.sweetDist>=200){const mit=sw&&dw&&dw.sweetDist>=D&&dw.surfRate>=.25;add(mit?-.35:-.65,`タフなコース(タフ指数${cp.toughIdx.toFixed(2)})で今回の距離が${who}のスイート距離(${src.sweetDist}m)を${D-src.sweetDist}m上回り、未経験のスタミナ切れリスク${mit?'(母父は距離適性ありで緩和)':''}`)}
  return{info:`${who}スイート距離${src.sweetDist}m(許容${src.minDist}-${src.maxDist}m・${sn}好走率${pc(src.surfRate)}・${src.gen==='A'?'全性別':'同性別'}${src.g}好走)${sw&&dw?' / 母父'+dw.sweetDist+'m':''}`,pts,sw:src,dw,limitWarn:lw}}
 const LAPI_C=new Map();
-const simKey=hs=>'pa|'+SIMK()+'|'+hs.map(h=>h.no+h.name).join(',');
+const simKey=hs=>'pa|'+SIMK()+'|'+(RACE.venue||'')+'|'+(RACE.dist||'')+'|'+(RACE.title||'')+'|'+hs.map(h=>h.no+h.name).join(',');
 function simMergeAHC(hs){if(!SIMR||!SIMR.rows)return;hs.forEach(h=>{const r=SIMR.rows.get(h.no);if(!r)return;if(r.s0==null)r.s0=r.score;r.score=r.s0+(h.ahc||0)+(h.ast||0)})}
 function simPredAdj(hs,PC){const key=simKey(hs),hit=LAPI_C.get(key);
  if(hit&&(EST_RUNNING||(SIMR&&SIMR._k===key)))return hit;
@@ -2268,7 +2268,7 @@ function calcLapPaceEval(hs,PC){const D=RACE.dist,gd=gdc(RACE.going),steep=SIM_S
   if(wet){if(S.tol)sc+=.8;const P=(()=>{try{return horseProfile(h)}catch(e){return null}})();if(P&&P.wetBadge&&/鬼|◎/.test(String(P.wetBadge.t||P.wetBadge)))sc+=.8}
   if(r.sw){sc+=.4;r.ok.push('距離短縮で前走を1〜2番手から先行圧勝(テンの追走力あり)')}
   /* 条件替わり(距離・芝ダ)の適性 */
-  if(p0&&px){const dd=D-p0.dist,nr=px.nr,sfc=p0.surf!==RACE.surf;
+  if(p0&&px&&px.nr&&p0.dist){const dd=D-p0.dist,nr=px.nr,sfc=p0.surf!==RACE.surf;
    if(sfc&&p0.surf==='T'&&RACE.surf==='D'){const wetT=S.L.some(x=>x.r.surf==='T'&&x.nr.ok&&x.nr.gd!=='良');sc+=.3*Math.max(0,sg.ten)+.3*Math.max(0,sg.f23)+.3*Math.max(0,sg.l1)+(wetT?.3:0);if(k==='strongCloserKick'||(isC&&sg.gear>0&&sg.ten<0)){sc-=1.0;r.fl.push('芝→ダート替わりで追走力のない後方瞬間ギア型は割引')}else r.ok.push('芝→ダート替わり(テン・持続力で評価)')}
    else if(sfc&&p0.surf==='D'&&RACE.surf==='T'){const hvD=S.L.some(x=>x.r.surf==='D'&&x.nr.ok&&x.nr.gd!=='良');sc+=.3*Math.max(0,sg.ten)+.3*Math.max(0,sg.gear)+(hvD?.3:0);if(sg.ten<0&&sg.gear<=0){sc-=.5;r.fl.push('ダート→芝替わりで速いテンも鋭い加速もなく、パワー特化型の割引')}else r.ok.push('ダート→芝替わり(テンの速さ・加速力で評価)')}
    {const df=nr.an&&nr.an.diff!=null?nr.an.diff:null,fd=nr.finDrop,hot=nr.hasLap&&df!=null&&df<=-.5,l2=S.l2b,c4=px.c4,p1=px.pos1;
@@ -2429,7 +2429,7 @@ function simPanelHtml(hs,PC){try{groupSamePastRaces(hs);const kk=simKey(hs);let 
  let grp='';SIMG.forEach(g=>{const its=g.items.filter((x,i,a)=>a.findIndex(y=>y.h.no===x.h.no)===i);if(its.length<2)return;const rg=its.map(x=>{const nr=normalizeHorseRunLap(x.h,x.r);return{no:x.h.no,nm:x.h.name,fin:+x.r.fin||99,finS:x.r.fin,mg:x.r.mgk?Math.abs(x.r.margin):null,f3:f3v(rinfo(x.r)),wide:nr&&nr.wide,an:nr&&nr.an,gd:nr&&nr.gd}}).sort((a,b)=>a.fin-b.fin),bf3=Math.min(...rg.map(x=>x.f3==null?99:x.f3)),an=rg.find(x=>x.an&&x.an.diff!=null),
    cell=x=>`${pn({h:{no:x.no,name:x.nm}})}(${x.finS}着${x.mg!=null&&x.fin>1?'・'+x.mg.toFixed(1)+'秒差':''}${x.wide>0?'・外回しロス'+x.wide:''}${x.f3!=null?'・上がり'+(x.f3<=bf3+1e-9&&x.fin>1?'最速':'')+x.f3.toFixed(1):''})`;
   grp+=`<div style="margin:3px 0;font-size:12.5px">▼ ${esc(simJ(g.r))} ${esc(g.r.venue)}${g.r.dist}m(${esc(rg[0].gd||'')}${an?'・前後半差 '+an.an.diff.toFixed(1):''})組: ${rg.map((x,i)=>(i?((x.mg!=null&&rg[i-1].mg!=null&&Math.abs(x.mg-rg[i-1].mg)<=.1)||(x.f3!=null&&x.f3<=bf3+1e-9&&x.fin>1)?' ≒ ':' ＞ '):'')+cell(x)).join('')}</div>`});
- return `<div class="panel"><h2>🧭 レース展開 ＆ コース傾向まとめ</h2>${paceBox}${crsBox}${posBox}${bat}${grp?'<div style="margin-top:8px"><b>🤝 過去同組（直接対決）の比較</b>'+grp+'</div>':''}<div style="margin-top:8px;font-size:13px">🔥 <b>展開×過去データ推論 クロス推奨</b>：${M.cross.length?M.cross.map(r=>`${wchip(r.h)}<b>${esc(r.h.name)}</b>(${esc(r.role)}・傾向${r.tm}項目一致)`).join(' ／ '):'<span class="sub">該当なし</span>'}</div>${simRadarHtml(R,M)}</div>`}catch(e){return`<div class="panel"><div class="sub">展開シミュレーションを計算できませんでした(${esc(String(e&&e.message||e))})</div></div>`}}
+ return `<div class="panel"><h2>🧭 レース展開 ＆ コース傾向まとめ</h2>${paceBox}${crsBox}${posBox}${bat}${grp?'<div style="margin-top:8px"><b>🤝 過去同組（直接対決）の比較</b>'+grp+'</div>':''}<div style="margin-top:8px;font-size:13px">🔥 <b>展開×過去データ推論 クロス推奨</b>：${M.cross.length?M.cross.map(r=>`${wchip(r.h)}<b>${esc(r.h.name)}</b>(${esc(r.role)}・傾向${r.tm}項目一致)`).join(' ／ '):'<span class="sub">該当なし</span>'}</div>${simRadarHtml(R,M)}</div>`}catch(e){console.error(e);return`<div class="panel"><h2>🧭 レース展開 ＆ コース傾向まとめ</h2><div class="sub" style="color:var(--hot)">一部データの欠損により詳細を展開できませんでした（${esc(String(e&&e.message||e))}）</div></div>`}}
 
 {const _ps0=posScores;posScores=function(h){const r=_ps0(h);if(!SIMR||!r||!r.s||!SIMR.rows.has(h.no))return r;try{const w=SIMR.rows.get(h.no),one=1/SIMR.N,s=r.s.slice(),mv=(ks,d)=>ks.forEach(k=>{s[k]=Math.max(.02,Math.min(1,s[k]+d))}),tg=SIMR.GP.tags.get(h.no)||[],has=t=>tg.some(x=>x.id===t);
  if(has('single'))mv([0,3],-.22);if(has('outerCtl'))mv([0,3],.08);if(w.sw&&w.type==='speedFront')mv([0,3],-one);
@@ -2438,7 +2438,7 @@ function simPanelHtml(hs,PC){try{groupSamePastRaces(hs);const kk=simKey(hs);let 
  if(has('pocket')){s[3]=Math.min(Math.max(s[3],3.5*one),5.5*one);s[1]=Math.max(s[1],3.5*one)}
  if(w.kind==='strongCloserStamina')mv([1,2],-.09);else if(w.kind==='strongCloserKick')mv([2],-.06);else if(w.strike)mv([1,2],-.07);return{...r,s}}catch(e){return r}}}
 /* 描画結果のキャッシュ: レース・オッズ・印・切り・パドック・手動脚質・除外・馬場・格付け・パラメータ・閾値・馬データ版が同じなら再計算しない */
-function renderKey(hs){const p=[CUR_DAY_KEY||'',RACE.title||'',$('#gd').value,$('#rkOv').value,HVER,RECV,SK,SD,EX.size,JSON.stringify(WP),JSON.stringify(LEAD.th||{}),JSON.stringify(BETS)];hs.forEach(h=>{const k=fk(h);p.push(h.no+':'+h.odds+':'+(h.out?1:0)+':'+(FOC.get(k)||'')+(CUT.has(k)?'c':'')+':'+(PAD.get(k)||'')+':'+(STO.get(k)||'')+':'+h.runs.map(r=>r.ex?'1':'0').join(''))});return p.join('|')}
+function renderKey(hs){const p=[CUR_DAY_KEY||'',RACE.venue||'',RACE.dist||'',RACE.title||'',$('#gd').value,$('#rkOv').value,HVER,RECV,SK,SD,EX.size,JSON.stringify(WP),JSON.stringify(LEAD.th||{}),JSON.stringify(BETS)];hs.forEach(h=>{const k=fk(h);p.push(h.no+':'+h.odds+':'+(h.out?1:0)+':'+(FOC.get(k)||'')+(CUT.has(k)?'c':'')+':'+(PAD.get(k)||'')+':'+(STO.get(k)||'')+':'+h.runs.map(r=>r.ex?'1':'0').join(''))});return p.join('|')}
 function clearHorseCache(names){const set=names&&names.length?new Set(names):null,clr=h=>{if(set&&!set.has(h.name))return;h._fc=false;delete h._ar;delete h._pf;delete h._pkL;delete h._hc};(typeof H!=='undefined'&&H?H:[]).forEach(clr);DAY_RACES.forEach(x=>(x.hs||[]).forEach(clr));try{SIM_C.clear()}catch(e){}try{LAPI_C.clear()}catch(e){}SIMR=null;RENDER_CACHE.clear()}
 function renderPost(fno,sl,sy){const it=DAY_RACES.find(x=>x.key===CUR_DAY_KEY);if(it&&V8){it.badge=({ss:'👑',s:'🔥',a:'✅',b:'⚠️',x:''})[V8.gc]||'';it.hot=['ss','s','a','b'].includes(V8.gc);it.gdSel=$('#gd').value||'';it.rkSel=$('#rkOv').value||''}
  if($('#bz'))$('#bz').scrollLeft=sl;window.scrollTo(0,sy);if(fno){const el=document.querySelector('td input[type=number][data-no="'+fno+'"]');if(el){try{el.focus();el.select&&el.select()}catch(e){}}}markStale()}
@@ -2868,7 +2868,7 @@ $('#brs').onclick=()=>{BETS=clone(DEFB).map(normB);js('kbet',BETS);fillBets();re
 $('#bad2').onclick=()=>{DEFB.forEach(d=>{if(!BETS.some(b=>b.id===d.id))BETS.push(normB(clone(d)))});js('kbet',BETS);fillBets();render()};
 let DAY_RACES=[],CUR_DAY_KEY='';
 const locISO=dt=>{const d=dt instanceof Date?dt:new Date(dt||Date.now());return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const dayKeyOf=(rc)=>{const d=locISO(rc.date);const m1=(rc.title||'').match(/(\d+回\D+?\d+日)/);const v=m1?m1[1]:(rc.venue||rc.title);const m2=(rc.title||'').match(/(\d{1,2})R/);return d+'|'+v+'|'+(m2?m2[1]:rc.title)};
+const dayKeyOf=(rc)=>{const d=locISO(rc.date);const m1=(rc.title||'').match(/(\d+回\D+?\d+日)/);const v=m1?m1[1]:(rc.venue||rc.title);const m2=(rc.title||'').match(/(\d{1,2})R/);const h1=(typeof H!=='undefined'&&H&&H[0])?H[0].name:'';return d+'|'+v+'|'+(m2?m2[1]:(rc.title||(rc.surf||'')+(rc.dist||'')+h1))};
 let SDC_TIMER=null;
 function saveDayCache(){
   clearTimeout(SDC_TIMER);
@@ -2890,6 +2890,7 @@ function updateCurrentDayBadge(){
 }
 function selectDayRace(key,doRender=true){
  const item=DAY_RACES.find(x=>x.key===key);if(!item)return;
+ SIMR=null;
  CUR_DAY_KEY=key;RACE=item.race;H=item.hs;LT=RACE.title;$('#gd').value=item.gdSel||'';$('#rkOv').value=item.rkSel||'';
  if(doRender){
   document.querySelectorAll('.rtab').forEach(b=>b.classList.toggle('on',b.dataset.k===key));

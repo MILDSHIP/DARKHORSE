@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.26.2';
+const APP_VER = '2026.12.26.3';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -114,9 +114,12 @@ td input[type=number]{width:70px;text-align:right;padding:3px}td input.fc{width:
 .stl{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;align-items:center;font-size:13px}.stl b{font-weight:600}
 .pl{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--line);font-size:13px}
 .cutn{opacity:.45;text-decoration:line-through}.pd .sub{margin:2px 0 8px}#ped{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+#bz{max-height:76vh;overflow:auto}
+.ut th{position:sticky;top:0;z-index:3;background:var(--card);box-shadow:0 1px 0 var(--line)}
 .ut th,.ut td{vertical-align:top;padding:4px 4px;font-size:12.5px}
 .ut td:nth-child(1),.ut th:nth-child(1){position:sticky;left:0;z-index:2;background:var(--card);min-width:76px;max-width:76px;text-align:center}
 .ut td:nth-child(2),.ut th:nth-child(2){position:sticky;left:76px;z-index:2;background:var(--card);min-width:152px;max-width:165px;text-align:left;white-space:normal;box-shadow:2px 0 4px rgba(0,0,0,.06)}
+.ut th:nth-child(1),.ut th:nth-child(2){z-index:4}
 .ut td:nth-child(3){text-align:left;white-space:normal;min-width:84px;max-width:96px;font-size:11.5px}
 .ut td:nth-child(4) input[type=number]{width:56px;padding:2px 3px;font-size:12px}
 .ut td:nth-child(5){min-width:68px}
@@ -444,7 +447,7 @@ function v8Det(no){const r=V8&&V8.rows.get(no),h=H.find(x=>x.no===no);if(!r||!h)
 function v8Sel(no){V8SEL=no;document.querySelectorAll('.v8pt').forEach(g=>g.classList.toggle('sel',+g.dataset.no===no));const d=$('#v8det');if(d)d.innerHTML=v8Det(no)}
 function v8Pop(b,pin){const hx=b.classList.contains('hxb'),tr=b.classList.contains('trb');let p=$('#v8pop');if(!p){p=document.createElement('div');p.id='v8pop';document.body.appendChild(p)}
  p.innerHTML=`<div style="text-align:right;margin:-4px 0 0"><span id="v8x" style="cursor:pointer;color:var(--mute);font-size:18px;padding:0 4px">×</span></div>`+(tr?trDet(+b.dataset.no,b.dataset.tp):(b.classList.contains('bdb')?bdDet:hx?hxDet:v8Det)(+b.dataset.no));p.style.display='block';V8PIN=!!pin;
- if(window.innerWidth<=768){p.style.cssText+=';left:8px;right:8px;bottom:8px;top:auto;width:auto'}else{const r=b.getBoundingClientRect(),w=340;p.style.width=w+'px';p.style.right='auto';p.style.bottom='auto';p.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px';const hh=p.offsetHeight;p.style.top=(r.bottom+6+hh>innerHeight?Math.max(8,r.top-hh-6):r.bottom+6)+'px'}}
+ if(window.innerWidth<=768){p.style.cssText+=';left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom,0px));top:auto;width:auto;z-index:10001;max-height:55vh'}else{const r=b.getBoundingClientRect(),w=340;p.style.width=w+'px';p.style.right='auto';p.style.bottom='auto';p.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px';const hh=p.offsetHeight;p.style.top=(r.bottom+6+hh>innerHeight?Math.max(8,r.top-hh-6):r.bottom+6)+'px'}}
 function v8Hide(){const p=$('#v8pop');if(p)p.style.display='none';V8PIN=false}
 if(!window.__v8ev){window.__v8ev=1;
  document.addEventListener('mouseover',e=>{const t=e.target.closest?e.target:e.target.parentNode,pt=t.closest&&t.closest('.v8pt'),b=t.closest&&t.closest('.v8b,.hxb,.trb');if(pt&&V8)v8Sel(+pt.dataset.no);if(b)v8Pop(b,V8PIN);else if(!V8PIN&&!(t.closest&&t.closest('#v8pop')))v8Hide()});
@@ -603,7 +606,7 @@ function parseText(t){
   const pm=nmClean(L[ni]).pm;
   hs.push({wk:+m[1],noWk:prov,sex:((L[sxIdx]||'').match(/^(牡|牝|せん|セ)/)||[''])[0].replace('セ','せん'),damsire:((L.find(x=>/^\(母の父[：:]/.test(x))||'').match(/母の父[：:]\s*([^)）]+)/)||[])[1]||'',rec:((L.find(x=>/^\(\d+\.\d+\.\d+\.\d+\)/.test(x))||'').match(/\((\d+)\.(\d+)\.(\d+)\.(\d+)\)/)||[]).slice(1,5).join('-'),wt:wtIdx>=0?parseFloat(L[wtIdx])||null:null,sire:(L.find(x=>/^父[：:]/.test(x))||'').replace(/^父[：:]\s*/,''),bw:+((L.find(x=>/^\d{3}kg[（(]/.test(x))||'').slice(0,3))||null,age:+((L[sxIdx]||'').match(/(\d+)\//)||[])[1]||null,no,name:L[ni].slice(pm.length),odds:oi>=0?+L[oi]:null,jk:jkName,fl:fl,dam:(L.find(x=>/^母[：:]/.test(x))||'').replace(/^母[：:]\s*/,''),breeder:breederOf(L.slice(0,di>0?di:L.length)),mk:mkOf(L.slice(0,ni).join(' ')+' '+pm),stb:stbFromLine(L.slice(0,di>0?di:L.length))||stbOf(L.slice(0,di>0?di:L.length)),bwd:(()=>{const m=(L.find(x=>/^\d{3}kg[（(]/.test(x))||'').match(/^\d{3}kg[（(]\s*([+\-＋－−±]?)(\d+)/);return m?(/[-－−]/.test(m[1])?-1:1)*+m[2]:null})(),runs:runs.map(g=>parseRunL(g.flatMap(x=>x.split(/\t+|[ 　]{2,}/)).map(s=>s.trim()).filter(Boolean))).filter(Boolean).slice(0,4),out:!prov&&oi<0&&/取消|除外/.test(L.slice(0,8).join(' '))})});
  H=hs.sort((a,b)=>a.no-b.no)}
-function rinfo(r){if(r.o)return r.o;const L=r.L,f=re=>L.find(x=>re.test(x))||'';
+function rinfo(r){if(!r)return{tp:'',pop:'',jk:'',wt:'',sd:'',tm:'',gd:'',bw:'',cn:'',f3:'',w:''};if(r.o)return r.o;if(!r.L)return r.o={tp:'',pop:'',jk:'',wt:'',sd:'',tm:'',gd:'',bw:'',cn:'',f3:'',w:''};const L=r.L,f=re=>L.find(x=>re.test(x))||'';
  const wi=L.findIndex(x=>/^\d{2}\.\dkg$/.test(x)),bi=L.findIndex(x=>/^\d{3}kg$/.test(x)),k3=L.findIndex(x=>/^[13]F\s*\d/.test(x)),tp=f(/頭/),nh=+((tp.match(/(\d+)頭/)||[])[1])||18,gi=L.findIndex(x=>/^(良|稍重|重|不良)(\/.+)?$/.test(x)),st=bi>=0?bi+1:gi>=0?(/^\d{2,3}$/.test(L[gi+1]||'')&&+L[gi+1]>nh?gi+2:gi+1):0;
  return r.o={tp,pop:/人気/.test(tp)?'':f(/番人気/),jk:wi>0?L[wi-1]:'',wt:wi>=0?L[wi].replace('kg',''):'',sd:(sdOf(L)||{}).raw||'',tm:f(/^(\d:)?\d{1,2}\.\d$/),gd:f(/^(良|稍重|重|不良)(\/.+)?$/),bw:bi>=0?L[bi]:'',cn:L.slice(st,k3>=0?k3:L.length-1).filter(x=>/^\d{1,2}$/.test(x)).join('-'),f3:k3>=0?L[k3]:'',w:k3>=0&&L[k3+1]?L[k3+1]:L[L.length-1]}}
 const wet=g=>/^(稍重|重|不良)/.test(g||''),f3v=o=>{const m=(o.f3||'').match(/(\d+\.\d)/);return m?+m[1]:null},tsec=s=>{const m=String(s||'').match(/^(?:(\d+):)?(\d+\.\d)$/);return m?(m[1]?+m[1]*60:0)+ +m[2]:null};

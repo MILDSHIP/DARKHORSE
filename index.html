@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.25.1';
+const APP_VER = '2026.12.25.2';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -1873,7 +1873,7 @@ function utab(hs,sm,PC){const th=['前走','前々走','3走前','4走前','5走
   const pd=PAD.get(fk(h))||'',pdc=pd==='Good'?'background:rgba(46,158,91,.18);color:#1d6a47;font-weight:700':pd==='Bad'?'background:rgba(192,57,43,.18);color:#c0392b;font-weight:700':'',ct=curCourseTag(h,N);
   return `<tr class="${mk?'fcs':''}"><td><div style="margin-bottom:4px">${wchip(h)}</div><div class="mk"><select class="fm" data-no="${h.no}" title="印"><option value="">－</option>${MKS.map(m=>`<option${mk===m?' selected':''}>${m}</option>`).join('')}</select><label title="切り(買わない)"><input type="checkbox" class="cu" data-no="${h.no}"${cut?' checked':''}>切</label></div><div style="margin-top:3px"><select class="pds sts" data-no="${h.no}" style="${pdc}" title="気配・パドック"><option value="">気配:－</option><option value="Good"${pd==='Good'?' selected':''}>好気配</option><option value="Bad"${pd==='Bad'?' selected':''}>気配悪</option></select>
 </div></td>
-<td><b class="${cut?'cutn':''}">${mkH(h.mk)}${esc(h.name)}</b>${v8Bd(h.no)} <span class="tc bdb" data-no="${h.no}" style="cursor:pointer" title="ラップ・詳細">ラップ・詳細</span>${trigBadges(h)}${simTag(h.no)}${hxBadge(h)}${wetBadge(h)}${riskBadges(h)} <span class="tc${h.stb==='栗東'?' ri':h.stb==='美浦'?' mi':''}">${h.stb||'所属?'}</span> <span class="sub">${esc(h.fl||'')}${h.ao?' 終':''}${h.fg?' 緩':''}${h.fsf?' 初':''}</span><div style="margin:3px 0;display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px;padding:1px 5px;border-radius:4px;border:1px solid var(--bd);background:var(--s2);font-size:.66rem"><span>[</span><span style="${ct.st}">${ct.t}</span><span>/${pcTag}/</span><select class="sts" data-no="${h.no}" style="margin:0;padding:0 2px;font-size:.66rem;max-width:none;${h.so?'font-weight:700;color:var(--g)':''}" title="脚質(手動変更可)"><option value="">${h.so?'自動('+esc(h.sa||'不明')+')':esc(h.sa||'不明')}</option>${Object.keys(STL).map(g=>`<option${h.so===g?' selected':''}>${g}</option>`).join('')}</select><span>]</span></div><br><span class="sub">${esc((h.sex||'')+(h.age||'')||'-')} / 父 ${esc(h.sire||'-')}${srk>=4?'★':srk>=1?'★★':''}${sv?'('+sv.t+'/'+sv.n+')':''}<br>母父 ${esc(h.damsire||'-')}${dsrk>=4?'☆':dsrk>=1?'☆☆':''}${dsv?'('+dsv.t+'/'+dsv.n+')':''}</span></td>
+<td style="line-height:1.28"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:2px"><b class="${cut?'cutn':''}" style="font-size:13px">${mkH(h.mk)}${esc(h.name)}</b><span class="tc bdb" data-no="${h.no}" style="cursor:pointer;font-size:10px;padding:0 4px">詳細</span>${hxBadge(h)}${v8Bd(h.no)}${trigBadges(h)}${simTag(h.no)}</div><div style="margin:2px 0;display:flex;flex-wrap:wrap;align-items:center;gap:3px;font-size:11px"><span style="${ct.st}">${ct.t}</span><select class="sts" data-no="${h.no}" style="margin:0;padding:0 2px;font-size:11px;max-width:86px;${h.so?'font-weight:700;color:var(--g)':''}" title="脚質"><option value="">${h.so?'自動('+esc(h.sa||'?')+')':esc(h.sa||'脚質?')}</option>${Object.keys(STL).map(g=>`<option${h.so===g?' selected':''}>${g}</option>`).join('')}</select><span class="sub">${esc((h.sex||'')+(h.age||''))}${h.stb?'・'+h.stb[0]:''}${h.fl?'・'+esc(h.fl):''}${h.ao?' 終':''}${h.fg?' 緩':''}${h.fsf?' 初':''}</span></div><div class="sub" style="font-size:10.5px;line-height:1.25">父${esc(h.sire||'-')}${srk>=4?'★':srk>=1?'★★':''}${sv?'('+sv.t+'/'+sv.n+')':''} / 母父${esc(h.damsire||'-')}${dsrk>=4?'☆':dsrk>=1?'☆☆':''}${dsv?'('+dsv.t+'/'+dsv.n+')':''}</div></td>
 <td>${esc(h.jk||'-')} ${h.wt!=null?h.wt+'kg':''}${h.bw?'<br>体重 <b>'+bwTxt(h)+'</b>':''}<br><span class="sub">${gapOf(h)}<br>${recOf(h)}</span></td>
 <td>${h.pop||'-'}人気<br><input type="number" step="0.1" value="${h.odds??''}" data-no="${h.no}"></td>
 <td><span class="bar" style="width:${Math.round(h.p*90)}px"></span><b>${(h.p*100).toFixed(1)}%</b><br><span class="sub" style="color:var(--g);font-weight:700">純粋 ${h.pm0!=null?(h.pm0*100).toFixed(1)+'%':'-'}</span><br><span class="sub">複勝 ${h.pp!=null?(h.pp*100).toFixed(0):'-'}% / 総合${sr&&isFinite(sr.score)?(sr.score>=0?'+':'')+sr.score.toFixed(1):'-'}</span>${lcObj?`<br><span class="sub">持続${lcObj.scaled}pt(${lcObj.rank}位)</span>`:''}</td>
@@ -2131,7 +2131,7 @@ function simTagInfo(r,hasSpeed){const S=r.S,t=r.type,l2=S.l2b,fd=S.fdMin,front=!
  if(t==='speedFront')return['先行・激流スピード型',0];if(t==='steadyFront'&&(fd==null||fd<=.15||S.tol))return['好位・一貫持続型',0];if(t==='slowFront')return['先行・スロー前残り型',0];
  if(!front){if(S.goodFront||(S.tol&&S.goodTight&&!S.goodKick))return['差し・消耗戦バテ差し型',0];if(fd!=null&&fd<=.05&&S.lapN)return['差し・ロングスパート型',0];if(l2!=null&&(l2<=11.0||r.z_l2b>=.6))return['差し・瞬間ギア型',0]}return null}
 const simTagHtml=(tg,small)=>tg?`<span class="tc" style="font-size:${small?9:10}px;padding:0 4px;${tg[1]?'background:#f5c51840;color:#8a5a00;font-weight:700;border:1px solid #f5c518':'background:#3b7dd822;color:#2a5fa8'}">${tg[0]}</span>`:'';
-const simTag=no=>{const r=SIMR&&SIMR.rows&&SIMR.rows.get(no);return (r&&r.tag?' '+simTagHtml(r.tag,true):'')+(r?nwBadgeHtml(r):'')+(r?pkBadgeHtml(r.h):'')};
+const simTag=no=>{const r=SIMR&&SIMR.rows&&SIMR.rows.get(no);return r?nwBadgeHtml(r):''};
 function simP1Of(rec,going){const q=rec.race,lap=rec.lap;if(!q||!q.dist||!lap||lap.length<3)return null;const d3=(q.dist%200===0)?600:(q.dist%200)+400;if(!(d3>0))return null;return(lap.slice(0,3).reduce((a,b)=>a+b,0)/d3)*200+gdAdj(q.surf==='T'?'T':'D',going||q.going)}
 function simTargetP1(rows,D,adj){const ev=simEvalMs(),v=[];RECS.forEach(rc=>{const q=rc.race;if(!q||!rc.lap||q.venue!==RACE.venue||q.surf!==RACE.surf||q.dist!==D)return;const t=+new Date(String(q.date).slice(0,10));if(isNaN(t)||t>=ev||ev-t>730*864e5)return;const p=simP1Of(rc);if(p!=null)v.push(p)});
  if(v.length>=3){v.sort((a,b)=>a-b);return v[v.length>>1]+adj}
@@ -2843,9 +2843,8 @@ let SDC_TIMER=null;
 function saveDayCache(){
   clearTimeout(SDC_TIMER);
   SDC_TIMER=setTimeout(()=>{
-    const mk=days=>{const dks=[...new Set(DAY_RACES.map(x=>String(x.key).split('|')[0]))].sort().reverse().slice(0,days);return DAY_RACES.filter(x=>dks.includes(String(x.key).split('|')[0])).map(x=>({key:x.key,gdSel:x.gdSel||'',rkSel:x.rkSel||'',badge:x.badge||'',hot:!!x.hot,race:{...x.race,date:(x.race.date instanceof Date?x.race.date:new Date(x.race.date||Date.now())).toISOString()},hs:x.hs.map(h=>{const o={...h};delete o.runsAll;delete o._ar;delete o._pf;delete o._pkL;delete o._hc;delete o._fc;o.runs=(h.runs||[]).map(slimRun);return o})}))};
+    const mk=days=>{const dks=[...new Set(DAY_RACES.map(x=>String(x.key).split('|')[0]))].sort().reverse().slice(0,days);return DAY_RACES.filter(x=>dks.includes(String(x.key).split('|')[0])).map(x=>({key:x.key,gdSel:x.gdSel||'',rkSel:x.rkSel||'',badge:x.badge||'',hot:!!x.hot,race:{...x.race,date:(x.race.date instanceof Date?x.race.date:new Date(x.race.date||Date.now())).toISOString()},hs:x.hs.map(h=>{const o={...h};delete o.runsAll;delete o._ar;delete o._pf;delete o._pkL;delete o._hc;delete o._fc;if(o.pk){o.pk={...o.pk};delete o.pk.L;delete o.pk.AR}o.runs=(h.runs||[]).map(slimRun);return o})}))};
     for(const d of [3,2,1]){try{localStorage.setItem('kday_cache',JSON.stringify({cur:CUR_DAY_KEY,list:mk(d)}));return}catch(e){}}
-    const m=$('#msg');if(m)m.textContent='⚠ ブラウザの保存容量が上限に達し、当週レースを保存できませんでした。';
   },300);
 }
 function loadDayCache(){try{const raw=JSON.parse(localStorage.getItem('kday_cache')||'null');if(!raw||!Array.isArray(raw.list))return;const lim=Date.now()-8*86400000;DAY_RACES=raw.list.map(x=>({key:x.key,gdSel:x.gdSel||'',rkSel:x.rkSel||'',badge:x.badge||'',hot:!!x.hot,race:revR(x.race),hs:x.hs.map(revH)})).filter(x=>x.race.date.getTime()>=lim);CUR_DAY_KEY=raw.cur||'';if(DAY_RACES.length){const n=new Date(),td=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'),ds=[...new Set(DAY_RACES.map(x=>x.key.split('|')[0]))].sort(),tgtD=ds.includes(td)?td:(ds.find(d=>d>td)||ds[ds.length-1]),inDay=DAY_RACES.filter(x=>x.key.startsWith(tgtD+'|')).sort((a,b)=>(+(a.key.split('|')[2]||99))-(+(b.key.split('|')[2]||99)));const cur=(CUR_DAY_KEY.startsWith(tgtD+'|')&&inDay.find(x=>x.key===CUR_DAY_KEY))||inDay[0]||DAY_RACES[0];selectDayRace(cur.key,true)}else{renderDayTabs()}}catch(e){}}
@@ -3237,14 +3236,14 @@ async function applyWeeklyPack(d){
   if(d.th){LEAD.th={...TH0,...d.th,ver:26};try{localStorage.setItem('kth',JSON.stringify(LEAD.th))}catch(e){}}
   if(d.lead){LEAD.n=d.lead.n||'';LEAD.vm=d.lead.vm||{};LEAD.x=d.lead.x||[];LEAD.lk=d.lead.lk||'';saveLead()}
   if(Array.isArray(d.graded)){GRADED_RACES=d.graded;js('kgraded',GRADED_RACES);try{renderGraded()}catch(e){}}
+  HVER++;RECV++;MEMO.clear();RV.clear();clearHorseCache();
+  fillPats();fillBets();ldList();renderRec();
   if(Array.isArray(d.dayRaces)&&d.dayRaces.length){
     DAY_RACES=d.dayRaces.map(x=>({key:x.key,gdSel:x.gdSel||'',rkSel:x.rkSel||'',badge:x.badge||'',hot:!!x.hot,race:revR(x.race),hs:x.hs.map(revH)}));
     saveDayCache();
-    selectDayRace(DAY_RACES[0].key,false);
+    selectDayRace(DAY_RACES[0].key,true);
+    renderDayTabs();
   }
-  HVER++;RECV++;MEMO.clear();RV.clear();clearHorseCache();
-  fillPats();fillBets();ldList();renderRec();
-  if(H.length){render();renderDayTabs()}
   return true;
 }
 
@@ -3276,7 +3275,7 @@ function initGhSync(){
     js('kgh_cfg',{...cur,user:$('#ghUser').value.trim(),repo:$('#ghRepo').value.trim(),branch:$('#ghBranch').value.trim()||'main',file:$('#ghFile').value.trim()||'weekly-pack.json',token:$('#ghToken').value.trim(),auto:$('#ghAuto').checked});
     $('#ghStatus').textContent='設定を保存しました';
   };
-  if($('#ghSyncNow'))$('#ghSyncNow').onclick=()=>sync(true);
+  if($('#ghSyncNow'))$('#ghSyncNow').onclick=()=>{if($('#ghSave'))$('#ghSave').onclick();sync(true)};
   if(c.auto!==false&&c.user&&c.repo&&c.token)setTimeout(()=>sync(false),800);
 }
 const _origRenderRec=renderRec;

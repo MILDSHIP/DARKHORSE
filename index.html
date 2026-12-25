@@ -576,18 +576,32 @@ function parseText(t){
  const cond=rn&&rn.at(3)?rn.at(3).replace(/\s+/g,' ').trim():'';
  RACE={title:(kai?kai.at(1)+' ':'')+(rn0?rn0.at(1)+'R '+rn0.at(2).replace(W5T,' ').trim():''),time:sg?sg.at(1):'',cond,dist:cs?+cs.at(1).replace(/,/g,''):0,surf:cs?(cs.at(2)==='芝'?'T':'D'):'',turn:cs&&cs.at(3)?cs.at(3).replace('直線','直'):'',io:cs&&cs.at(4)||'',odds:om?om.at(1):'不明',date:dm?new Date(+dm.at(1),+dm.at(2)-1,+dm.at(3)):new Date(),okcls:/1勝クラス|2勝クラス|未勝利/.test(cond)};
  {const i0=T.indexOf('発走時刻'),i1=T.indexOf('本賞金',i0);RACE.g0=i0>=0?findGoing(T.slice(i0,i1>i0?Math.min(i1,i0+700):i0+500)):''}
- const ms=[...T.matchAll(/枠([1-8])[^\t\n 　]{0,2}[\t 　]+(\d{1,2})[\t 　]*\n/g)],hs=[],seen=new Set();
+ let ms=[...T.matchAll(/枠([1-8])[^\t\n 　]{0,2}[\t 　]+(\d{1,2})[\t 　]*\n/g)],prov=false;
+ if(!ms.length){
+   const hd=T.indexOf('騎手名\t前走');
+   const sub=hd>=0?T.slice(hd):T;
+   const m2=[...sub.matchAll(/\n((?:(?:ブリンカー着用|マル外|マルガイ|マルチ|マル地|[□■▢☐◻◼◽〇○◯]\s*(?:外|地|ガイ|チ)|カクガイ|カクチ)\n)*)([^\n\t]+)\n[^\n\t]+[（(](?:美浦|栗東|地方|外国|海外|本会外)[）)]/g)];
+   if(m2.length){
+     prov=true;
+     ms=m2.map((m,i)=>{const a=[m[0],'4',String(i+1)];a.index=(hd>=0?hd:0)+m.index;return a});
+   }
+ }
+ RACE.prov=prov;const hs=[],seen=new Set();
  ms.forEach((m,i)=>{const no=+m[2];if(seen.has(no))return;seen.add(no);
-  let body=T.slice(m.index+m[0].length,i+1<ms.length?ms[i+1].index:T.length);
+  let body=T.slice(prov?m.index+1:m.index+m[0].length,i+1<ms.length?ms[i+1].index:T.length);
   const cut=body.search(/\n(オッズは|非当選|非抽選|コースレコード|過去5年|ページトップ)/);if(cut>0)body=body.slice(0,cut);
   const L=body.split('\n').map(s=>s.trim()).filter(Boolean);
   const ni=L.findIndex(x=>!FLR.test(x));if(ni<0)return;
   const fl=L.slice(0,ni).some(x=>/ブリンカー/.test(x))?'B':'';
   const oi=L.findIndex((x,k)=>/^\d+(\.\d+)?$/.test(x)&&/^[（(]\d+番人気[）)]$/.test(L[k+1]||''));
-  const ji=L.indexOf('勝負服の画像'),di=L.findIndex((x,k)=>k>ji&&/^\d{4}年\d{1,2}月\d{1,2}日/.test(x));
+  const ji=L.indexOf('勝負服の画像');
+  const sxIdx=ji>=0?ji+1:L.findIndex(x=>/^(牡|牝|せん|セ)\d+\//.test(x));
+  const wtIdx=ji>=0?ji+2:L.findIndex((x,k)=>k>sxIdx&&/^\d{2}\.\dkg$/.test(x));
+  const jkName=ji>=0?(L[ji+3]||''):(wtIdx>=0&&L[wtIdx+1]&&!/^\d{4}年\d{1,2}月\d{1,2}日/.test(L[wtIdx+1])?L[wtIdx+1]:'');
+  const di=L.findIndex((x,k)=>k>Math.max(ji,wtIdx)&&/^\d{4}年\d{1,2}月\d{1,2}日/.test(x));
   const runs=[];if(di>0){let cur=null;for(const x of L.slice(di)){if(/^\d{4}年\d{1,2}月\d{1,2}日/.test(x)){cur=[];runs.push(cur)}cur.push(x)}}
   const pm=nmClean(L[ni]).pm;
-  hs.push({wk:+m[1],sex:((L[ji+1]||'').match(/^(牡|牝|せん|セ)/)||[''])[0].replace('セ','せん'),damsire:((L.find(x=>/^\(母の父[：:]/.test(x))||'').match(/母の父[：:]\s*([^)）]+)/)||[])[1]||'',rec:((L.find(x=>/^\(\d+\.\d+\.\d+\.\d+\)/.test(x))||'').match(/\((\d+)\.(\d+)\.(\d+)\.(\d+)\)/)||[]).slice(1,5).join('-'),wt:parseFloat(L[ji+2])||null,sire:(L.find(x=>/^父[：:]/.test(x))||'').replace(/^父[：:]\s*/,''),bw:+((L.find(x=>/^\d{3}kg[（(]/.test(x))||'').slice(0,3))||null,age:+((L[ji+1]||'').match(/(\d+)\//)||[])[1]||null,no,name:L[ni].slice(pm.length),odds:oi>=0?+L[oi]:null,jk:ji>=0?(L[ji+3]||''):'',fl:fl,dam:(L.find(x=>/^母[：:]/.test(x))||'').replace(/^母[：:]\s*/,''),breeder:breederOf(L.slice(0,di>0?di:L.length)),mk:mkOf(L.slice(0,ni).join(' ')+' '+pm),stb:stbFromLine(L.slice(0,di>0?di:L.length))||stbOf(L.slice(0,di>0?di:L.length)),bwd:(()=>{const m=(L.find(x=>/^\d{3}kg[（(]/.test(x))||'').match(/^\d{3}kg[（(]\s*([+\-＋－−±]?)(\d+)/);return m?(/[-－−]/.test(m[1])?-1:1)*+m[2]:null})(),runs:runs.map(g=>parseRunL(g.flatMap(x=>x.split(/\t+|[ 　]{2,}/)).map(s=>s.trim()).filter(Boolean))).filter(Boolean).slice(0,4),out:oi<0&&/取消|除外/.test(L.slice(0,8).join(' '))})});
+  hs.push({wk:+m[1],noWk:prov,sex:((L[sxIdx]||'').match(/^(牡|牝|せん|セ)/)||[''])[0].replace('セ','せん'),damsire:((L.find(x=>/^\(母の父[：:]/.test(x))||'').match(/母の父[：:]\s*([^)）]+)/)||[])[1]||'',rec:((L.find(x=>/^\(\d+\.\d+\.\d+\.\d+\)/.test(x))||'').match(/\((\d+)\.(\d+)\.(\d+)\.(\d+)\)/)||[]).slice(1,5).join('-'),wt:wtIdx>=0?parseFloat(L[wtIdx])||null:null,sire:(L.find(x=>/^父[：:]/.test(x))||'').replace(/^父[：:]\s*/,''),bw:+((L.find(x=>/^\d{3}kg[（(]/.test(x))||'').slice(0,3))||null,age:+((L[sxIdx]||'').match(/(\d+)\//)||[])[1]||null,no,name:L[ni].slice(pm.length),odds:oi>=0?+L[oi]:null,jk:jkName,fl:fl,dam:(L.find(x=>/^母[：:]/.test(x))||'').replace(/^母[：:]\s*/,''),breeder:breederOf(L.slice(0,di>0?di:L.length)),mk:mkOf(L.slice(0,ni).join(' ')+' '+pm),stb:stbFromLine(L.slice(0,di>0?di:L.length))||stbOf(L.slice(0,di>0?di:L.length)),bwd:(()=>{const m=(L.find(x=>/^\d{3}kg[（(]/.test(x))||'').match(/^\d{3}kg[（(]\s*([+\-＋－−±]?)(\d+)/);return m?(/[-－−]/.test(m[1])?-1:1)*+m[2]:null})(),runs:runs.map(g=>parseRunL(g.flatMap(x=>x.split(/\t+|[ 　]{2,}/)).map(s=>s.trim()).filter(Boolean))).filter(Boolean).slice(0,4),out:!prov&&oi<0&&/取消|除外/.test(L.slice(0,8).join(' '))})});
  H=hs.sort((a,b)=>a.no-b.no)}
 function rinfo(r){if(r.o)return r.o;const L=r.L,f=re=>L.find(x=>re.test(x))||'';
  const wi=L.findIndex(x=>/^\d{2}\.\dkg$/.test(x)),bi=L.findIndex(x=>/^\d{3}kg$/.test(x)),k3=L.findIndex(x=>/^[13]F\s*\d/.test(x)),tp=f(/頭/),nh=+((tp.match(/(\d+)頭/)||[])[1])||18,gi=L.findIndex(x=>/^(良|稍重|重|不良)(\/.+)?$/.test(x)),st=bi>=0?bi+1:gi>=0?(/^\d{2,3}$/.test(L[gi+1]||'')&&+L[gi+1]>nh?gi+2:gi+1):0;
@@ -2113,8 +2127,8 @@ const nwDetailHtml=r=>{if(!r||!r.nw)return'';const f=x=>(x>=0?'+':'')+x.toFixed(
  return `<div class="sub" style="margin-top:4px"><b>強さ6指標</b> ${nwBadgeHtml(r)||'バッジ該当なし'}<br>共通能力: ${(b.commonSc||0).toFixed(2)} / とがり実効: ${(b.spikeSc||0).toFixed(2)} (ピーク:${(b.peakVal||0).toFixed(2)} × 適合:${(b.fit||1).toFixed(2)}倍)${b.fitNotes&&b.fitNotes.length?' ['+b.fitNotes.map(esc).join(' / ')+']':''}<br>内部スコア: ${NW_ST.filter(k=>b.keys[k]>0).map(k=>NW_LB[k]+b.keys[k].toFixed(2)).join(' ')||'なし'} / 巻き返し余力${f(b.noise.recSc||0)} / 弱点リスク${f(b.noise.riskSc||0)}<br>${ln||'ラップ評価できる走なし'}${b.noise.notes.length?'<br>'+b.noise.notes.map(esc).join('<br>'):''}</div>`};
 function classifyKind(h,S,ctx){const f=h.fs&&h.fs.f!=null?h.fs.f:0,k=nwBase(h,S).keys,fr=k.sf>=.5||k.hp>=.5||k.gold>=.5,bk=k.mk>=.5||k.gb>=.5||k.jz>=.5,kick=S.L.some(x=>x.nr&&x.nr.hasLap&&x.nr.wave==='瞬間ギア波形'&&x.c4!=null&&x.c4>=6&&(nwRun(h,x)||{d:0}).d>=.5);
  if(fr&&bk)return'versatile';
- if(f>=.75&&(k.gold>=.5||k.sf>=.5))return'strongEscape';
- if(f>=.45){if(fr)return'strongFront';if(bk)return'versatile';if(S.ssTB||S.tightBad)return'weakFront';if(f>=.55&&!S.lapN)return'unkFront';return null}
+ if(f>=.75)return(k.gold>=.5||k.sf>=.5)?'strongEscape':'unkFront';
+ if(f>=.45){if(fr)return'strongFront';if(bk)return'versatile';if(S.ssTB||S.tightBad)return'weakFront';if(f>=.55)return'unkFront';return null}
  if(k.jz>=.5)return'versatile';if(k.gb>=.5)return'strongCloserKick';if(k.mk>=.5)return kick?'strongCloserKick':'strongCloserStamina';
  if(kick)return'strongCloserKick';if(S.goodSlowOnly&&S.tightBad)return'weakCloser';return null}
 function analyzeGatePaceDynamics(hs,ty){const N=hs.length,small=N<=11,big=N>=15,tags=new Map(),notes=[],add=(no,id,t,k)=>{(tags.get(no)||tags.set(no,[]).get(no)).push({id,t,k})},cs=COURSE_START[RACE.venue+(RACE.surf==='T'?'芝':'ダ')+RACE.dist],fc=cs?cs.fc:null,wk=h=>h.wk||wakuOf(h.no,N),
@@ -2350,7 +2364,7 @@ function simPanelHtml(hs,PC){try{groupSamePastRaces(hs);const kk=simKey(hs);let 
  let f3t='';{const v=sp.map(r=>r.S.L.find(y=>y.nr.rl3!=null&&Math.abs(y.r.dist-D)<=200&&y.pos1!=null&&y.pos1<=2)).filter(Boolean).map(y=>y.nr.rl3).sort((a,b)=>a-b);if(v.length)f3t=`(先行経験馬の前半3Fは${v[v.length>>1].toFixed(1)}前後が目安)`}
  const FITTXT={single:{strongEscape:'同型不在で単騎マイペースの逃げが見込め、前残りの展開にそのまま噛み合う',strongFront:'単騎逃げ馬の直後の好位をロスなく運べ、前残りの恩恵を受けやすい',strongCloserKick:'前が楽をする流れで後方一気は届きにくく、展開は向かない',strongCloserStamina:'前が楽をする流れで後方からは届きにくく、展開は向かない',weakFront:'前が楽な流れでも決め手に欠ける',weakCloser:'スローで前残りの流れでは出番が乏しい',versatile:'単騎逃げの流れでも好位に取り付けて前残りに乗れ、控えても差せる自在性がある'},hi:{strongEscape:'同型の逃げ馬が複数いて主導権争いで共倒れの危険がある',strongFront:'逃げ馬の競り合いを見ながら好位の2列目で運べ、展開が向く',strongCloserStamina:'前傾の消耗戦で、持続力と早めの押し上げが生きる',strongCloserKick:'流れは速いが、脚を溜めてロンスパ勝負に持ち込めるかが鍵',weakFront:'スロー専で追走力に欠け、ハイペースでは苦しい',weakCloser:'スロー専の差しで消耗戦への耐性が不足',versatile:'流れが速くなっても好位から無理せず運べ、差しに回っても脚を使える自在性が生きる'},calm:{strongEscape:'競りかける馬が少なく楽に運べるため前残りの恩恵を受ける',strongFront:'団子状態の好位から前残りを狙える',strongCloserKick:'団子で上がり勝負になれば異次元の切れ味が生きる',strongCloserStamina:'瞬発力勝負になると持続型は分が悪い',weakFront:'スローの前残りなら粘れる',weakCloser:'超スローの上がり勝負なら浮上する',versatile:'団子状態でも好位で脚を溜められ、前残りにも上がり勝負にも対応できる'}};
  const fitTxt=r=>(FITTXT[R.scn]&&FITTXT[R.scn][r.kind])||'標準的な位置取りで展開の恩恵は大きくない',
-  advT={single:'逃げ・先行が圧倒的に有利で、後方一気は届きにくい',hi:'好位2列目の強い先行馬と、タフな流れを突き破る持続型の差しが有利',calm:'前残りと、異次元のキレを持つ瞬間ギア型の差しが有利'}[R.scn];
+  advT=R.scn==='single'?'逃げ・先行が有利で、後方一気は届きにくい':R.scn==='hi'?'好位2列目の強い先行馬と、タフな流れを突き破る持続型の差しが有利':(!hasLead?'押し出されてハナ・好位を取れる馬の前残りと、上がり勝負の瞬発力型が有利':'スローの団子状態で、好位の前残りとトップスピードに優れる差しが有利');
 
  const byNo=a=>a.slice().sort((x,y)=>x.h.no-y.h.no);
  const chipL=a=>a.length?byNo(a).map(r=>`${wchip(r.h)}${esc(r.h.name)}`).join(' '):'<span class="sub">なし</span>';
@@ -2866,17 +2880,18 @@ function selectDayRace(key,doRender=true){
 function upsertDayRace(newRace,newHs,isNK,skipHeavy){
  const key=dayKeyOf(newRace),idx=DAY_RACES.findIndex(x=>x.key===key);
  newHs.forEach(h=>h.runs.forEach(r=>{r.ex=EX.has(rk(h,r))}));
- const sameHorses=idx>=0&&DAY_RACES[idx].hs.length===newHs.length&&DAY_RACES[idx].hs.slice(0,3).every((oh,i)=>newHs[i]&&oh.name===newHs[i].name);
+ const oldNames=idx>=0?new Set(DAY_RACES[idx].hs.map(h=>h.name)):null;
+ const sameHorses=idx>=0&&DAY_RACES[idx].hs.length===newHs.length&&newHs.every(nh=>oldNames.has(nh.name));
  if(idx<0||!sameHorses){
   const item={key,race:newRace,hs:newHs,gdSel:$('#gd').value||'',rkSel:$('#rkOv').value||'',badge:'',hot:false};
   if(idx<0)DAY_RACES.push(item);else DAY_RACES[idx]=item;
   CUR_DAY_KEY=key;H=newHs;RACE=newRace;LT=RACE.title;
  }else{
-  const old=DAY_RACES[idx],oldMap=new Map(old.hs.map(h=>[h.no,h]));
+  const old=DAY_RACES[idx],oldMap=new Map(old.hs.map(h=>[h.name,h]));
   const mergedHs=newHs.map(nh=>{
-   const oh=oldMap.get(nh.no);if(!oh)return nh;
+   const oh=oldMap.get(nh.name);if(!oh)return nh;
    const keepJraRuns=isNK&&oh.runs&&oh.runs.length&&oh.rec;
-   return {...oh,odds:nh.odds!=null?nh.odds:oh.odds,bw:nh.bw!=null?nh.bw:oh.bw,bwd:nh.bwd!=null?nh.bwd:oh.bwd,out:!!nh.out,jk:nh.jk||oh.jk,wt:nh.wt!=null?nh.wt:oh.wt,runs:keepJraRuns?oh.runs:nh.runs,rec:keepJraRuns?oh.rec:nh.rec};
+   return {...oh,no:nh.no,wk:nh.wk,noWk:!!nh.noWk,odds:nh.odds!=null?nh.odds:oh.odds,bw:nh.bw!=null?nh.bw:oh.bw,bwd:nh.bwd!=null?nh.bwd:oh.bwd,out:!!nh.out,jk:nh.jk||oh.jk,wt:nh.wt!=null?nh.wt:oh.wt,runs:keepJraRuns?oh.runs:nh.runs,rec:keepJraRuns?oh.rec:nh.rec};
   });
   old.race={...old.race,...newRace,time:newRace.time||old.race.time,g0:newRace.g0||old.race.g0};
   old.gdSel='';old.hs=mergedHs;CUR_DAY_KEY=key;H=mergedHs;RACE=old.race;LT=RACE.title;
@@ -3125,11 +3140,12 @@ function buildWeeklyPack(){
       });
     });
   });
+  const slimO=o=>{if(!o)return{};const r={};for(const k of ['tp','gd','bw','cn','tm','f3','wt','jk','pop'])if(o[k])r[k]=o[k];return r};
   const horses={};
   hNames.forEach(nm=>{
     if(!HORSE_MAP.has(nm))return;
     const c=HORSE_MAP.get(nm);
-    horses[nm]={...c,all_runs:(c.all_runs||[]).map(r=>{const x={...r};delete x.L;return x})};
+    horses[nm]={...c,all_runs:(c.all_runs||[]).map(r=>{const x={...r,o:slimO(r.o)};delete x.L;return x})};
   });
   const targetCrs=new Set(DAY_RACES.map(it=>it.race.venue+'|'+it.race.surf+'|'+it.race.dist));
   const relRecs=[],crsLapCnt=new Map();
@@ -3138,11 +3154,11 @@ function buildWeeklyPack(){
     const dStr=String(q.date||'').slice(0,10);
     const ck=q.venue+'|'+q.surf+'|'+q.dist;
     const k=dStr+'|'+ck;
-    const hasHorse=(rec.horses||[]).some(h=>hNames.has(h.name));
-    const isTargetCrs=rec.lap&&targetCrs.has(ck)&&(crsLapCnt.get(ck)||0)<60;
-    if(runKeys.has(k)||hasHorse||isTargetCrs){
+    const isRunRec=runKeys.has(k)||(rec.horses||[]).some(h=>hNames.has(h.name));
+    const isTargetCrs=!isRunRec&&rec.lap&&targetCrs.has(ck)&&(crsLapCnt.get(ck)||0)<35;
+    if(isRunRec||isTargetCrs){
       if(isTargetCrs)crsLapCnt.set(ck,(crsLapCnt.get(ck)||0)+1);
-      relRecs.push({id:rec.id,title:rec.title,race:rec.race,res:rec.res,lap:rec.lap,corners:rec.corners,horses:(rec.horses||[]).map(h=>({no:h.no,name:h.name,odds:h.odds,wt:h.wt,jk:h.jk,out:h.out,runs:[]}))});
+      relRecs.push({id:rec.id,title:rec.title,race:rec.race,res:isRunRec?rec.res:null,lap:rec.lap,corners:isRunRec?rec.corners:null,horses:isRunRec?(rec.horses||[]).map(h=>({no:h.no,name:h.name,odds:h.odds,wt:h.wt,jk:h.jk,out:h.out,runs:[]})):[]});
     }
   });
   const svR=RACE,svH=H;
@@ -3164,6 +3180,16 @@ function buildWeeklyPack(){
     }))));
     crsCache.sw=swOut;
   }
+  const allSires=new Set(),allDamsires=new Set(),allDams=new Set(),allBreeders=new Set(),allJks=new Set();
+  DAY_RACES.forEach(it=>(it.hs||[]).forEach(h=>{
+    if(h.sire)allSires.add(h.sire);if(h.damsire)allDamsires.add(h.damsire);
+    if(h.dam)allDams.add(h.dam);if(h.breeder)allBreeders.add(h.breeder);if(h.jk)allJks.add(normJk(h.jk));
+  }));
+  const slimSt=(st,sKeep,dKeep,mn,dmn)=>{
+    if(!st)return null;
+    const fMap=(mp,keep,m)=>mp?[...mp.entries()].filter(([k,a])=>keep.has(k)||a.n>=m).map(([k,a])=>[k,{n:a.n,t:a.t,rate:+a.rate.toFixed(4),diff:+a.diff.toFixed(4)}]):[];
+    return{lab:st.lab,nrec:st.nrec,tot:st.tot,map:fMap(st.map,sKeep,mn),dmap:fMap(st.dmap,dKeep,dmn)};
+  };
   const doneCk=new Set(),doneTk=new Set();
   DAY_RACES.forEach(item=>{
     RACE=item.race;H=item.hs;
@@ -3171,17 +3197,17 @@ function buildWeeklyPack(){
     ['良','稍重','重','不良'].forEach(g=>{
       RACE.going=g;
       const ck=[RACE.venue,RACE.surf,RACE.dist,io,g,''].join('|');
-      const slimSt=st=>st?{lab:st.lab,nrec:st.nrec,tot:st.tot,map:serMap(st.map),dmap:serMap(st.dmap)}:null;
       if(!doneCk.has(ck)){
         doneCk.add(ck);
-        crsCache.sr[ck]=slimSt(sireStats());
-        crsCache.jk[ck]=slimSt(jkStats());
-        crsCache.db[ck]=slimSt(dbStats());
+        crsCache.sr[ck]=slimSt(sireStats(),allSires,allDamsires,SR_MIN,SR_MIN);
+        crsCache.jk[ck]=slimSt(jkStats(),allJks,new Set(),JK_MIN,JK_MIN);
+        crsCache.db[ck]=slimSt(dbStats(),allDams,allBreeders,9999,20);
       }
       const tk=[RACE.venue,RACE.surf,RACE.dist,g==='良'?'良':'道悪',curRk()].join('|');
       if(!doneTk.has(tk)){
         doneTk.add(tk);
-        const tr=trendStats();if(tr)crsCache.tr[tk]=tr;
+        const tr=trendStats();
+        if(tr)crsCache.tr[tk]={ok:tr.ok,nR:tr.nR,domZ:tr.domZ,domS:tr.domS,domW:tr.domW,wa:tr.wa};
       }
     });
   });

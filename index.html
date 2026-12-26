@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.26.11';
+const APP_VER = '2026.12.26.12';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -3343,65 +3343,95 @@ async function applyWeeklyPack(d){
   return true;
 }
 
-const ghCfg=()=>jg('kgh_cfg',{user:'',repo:'',branch:'main',file:'weekly-pack.json',token:'',auto:true,lastAt:''});
-function saveGhCfg(cfg){
-  let ok=js('kgh_cfg',cfg);
-  if(!ok){
-    ['kday_cache','khorses','kpack_aux'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
-    ok=js('kgh_cfg',cfg);
-  }
-  try{if(IDB&&IDB.objectStoreNames.contains('horses'))IDB.transaction('horses','readwrite').objectStore('horses').put({name:'__gh_cfg__',cfg})}catch(e){}
-  return ok;
-}
-async function loadGhCfgBackup(){
-  const cur=ghCfg();
-  if(cur&&cur.user&&cur.token)return cur;
-  if(!IDB||!IDB.objectStoreNames.contains('horses'))return cur;
-  return new Promise(res=>{
-    try{
-      const q=IDB.transaction('horses','readonly').objectStore('horses').get('__gh_cfg__');
-      q.onsuccess=()=>{const b=q.result&&q.result.cfg;if(b&&b.user){js('kgh_cfg',b);res(b)}else res(cur)};
-      q.onerror=()=>res(cur);
-    }catch(e){res(cur)}
-  });
-}
-function initGhSync(){
-  let dirty=false;
-  ['ghUser','ghRepo','ghBranch','ghFile','ghToken','ghAuto'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=el.onchange=()=>{dirty=true}});
-  const fillForm=c=>{if(!c||dirty)return;if($('#ghUser')){$('#ghUser').value=c.user||'';$('#ghRepo').value=c.repo||'';$('#ghBranch').value=c.branch||'main';$('#ghFile').value=c.file||'weekly-pack.json';$('#ghToken').value=c.token||'';$('#ghAuto').checked=c.auto!==false}};
-  fillForm(ghCfg());
-  const val=id=>{const el=$('#'+id);return el?el.value.trim():''};
-  const readForm=()=>({...ghCfg(),user:val('ghUser'),repo:val('ghRepo'),branch:val('ghBranch')||'main',file:val('ghFile')||'weekly-pack.json',token:val('ghToken'),auto:$('#ghAuto')?$('#ghAuto').checked:true});
-  const sync=async(force)=>{
-    const cfg=force?readForm():await loadGhCfgBackup(),st=$('#ghStatus');
-    if(!cfg.user||!cfg.repo||!cfg.token){if(force&&st)st.textContent='⚠ ユーザー名・リポジトリ名・トークンを入力してください';return}
-    if(st)st.textContent='同期確認中...';
-    try{
-      const ep='https://'+['api','github.com'].join('.')+'/repos/';
-      const url=ep+encodeURIComponent(cfg.user)+'/'+encodeURIComponent(cfg.repo)+'/contents/'+encodeURIComponent(cfg.file||'weekly-pack.json')+'?ref='+encodeURIComponent(cfg.branch||'main')+'&t='+Date.now();
-      const res=await fetch(url,{headers:{'Authorization':'Bearer '+cfg.token,'Accept':'application/vnd.github.raw+json'}});
-      if(!res.ok)throw new Error('HTTP '+res.status+(res.status===401?'(トークン無効)':res.status===404?'(リポジトリ/ファイル名違い)':''));
-      const data=await res.json();
-      if(!force&&cfg.lastAt&&data.at&&data.at<=cfg.lastAt){if(st)st.textContent='最新です（'+data.at.slice(0,16).replace('T',' ')+'）';return}
-      const ok=await applyWeeklyPack(data);
-      if(ok){
-        cfg.lastAt=data.at||new Date().toISOString();saveGhCfg(cfg);dirty=false;
-        const msg=`🔄 GitHubから最新データ（${data.dayRaces.length}R・${cfg.lastAt.slice(5,16).replace('T',' ')}作成）を同期しました`;
-        if(st)st.textContent=msg;$('#msg').textContent=msg;
-      }else if(st)st.textContent='⚠ データの形式が一致しません';
-    }catch(e){if(st)st.textContent='同期エラー: '+e.message}
-  };
-  if($('#ghSave'))$('#ghSave').onclick=()=>{
-    const cfg=readForm(),ok=saveGhCfg(cfg),st=$('#ghStatus');
-    dirty=false;
-    if(st)st.textContent=ok?'✅ 設定を保存しました':'⚠ 保存に失敗しました（容量上限またはプライベートブラウズ）';
-  };
-  if($('#ghSyncNow'))$('#ghSyncNow').onclick=()=>{if($('#ghSave'))$('#ghSave').onclick();sync(true)};
-  setTimeout(async()=>{const c=await loadGhCfgBackup();fillForm(c);if(c&&c.auto!==false&&c.user&&c.repo&&c.token)sync(false)},1500);
-}
 const _origRenderRec=renderRec;
 renderRec=function(){_origRenderRec();if($('#wkx'))$('#wkx').onclick=exportWeeklyPack};
-initGhSync();
+</script>
+<script>
+(function(){
+  function g(id){return document.getElementById(id)}
+  function say(t){
+    var s=g('ghStatus'),m=g('msg');
+    if(s)s.textContent=t;
+    if(m)m.textContent=t;
+  }
+  function getCfg(){
+    try{return JSON.parse(localStorage.getItem('kgh_cfg')||'null')||{user:'',repo:'',branch:'main',file:'weekly-pack.json',token:'',auto:true,lastAt:''}}
+    catch(e){return{user:'',repo:'',branch:'main',file:'weekly-pack.json',token:'',auto:true,lastAt:''}}
+  }
+  function setCfg(c){
+    var ok=false;
+    try{localStorage.setItem('kgh_cfg',JSON.stringify(c));ok=true}catch(e){
+      try{localStorage.removeItem('kday_cache');localStorage.removeItem('khorses');localStorage.removeItem('kpack_aux');localStorage.setItem('kgh_cfg',JSON.stringify(c));ok=true}catch(x){}
+    }
+    try{if(typeof IDB!=='undefined'&&IDB&&IDB.objectStoreNames.contains('horses'))IDB.transaction('horses','readwrite').objectStore('horses').put({name:'__gh_cfg__',cfg:c})}catch(e){}
+    return ok;
+  }
+  function fill(c){
+    if(!c||!g('ghUser'))return;
+    g('ghUser').value=c.user||'';
+    g('ghRepo').value=c.repo||'';
+    g('ghBranch').value=c.branch||'main';
+    g('ghFile').value=c.file||'weekly-pack.json';
+    g('ghToken').value=c.token||'';
+    g('ghAuto').checked=c.auto!==false;
+  }
+  function read(){
+    var c=getCfg();
+    return{
+      user:(g('ghUser')?g('ghUser').value:'').trim(),
+      repo:(g('ghRepo')?g('ghRepo').value:'').trim(),
+      branch:(g('ghBranch')?g('ghBranch').value:'').trim()||'main',
+      file:(g('ghFile')?g('ghFile').value:'').trim()||'weekly-pack.json',
+      token:(g('ghToken')?g('ghToken').value:'').trim(),
+      auto:g('ghAuto')?g('ghAuto').checked:true,
+      lastAt:c.lastAt||''
+    };
+  }
+  async function runSync(force){
+    var cfg=force?read():getCfg();
+    if(!cfg.user||!cfg.repo||!cfg.token){
+      if(force)say('⚠ ユーザー名・リポジトリ名・トークンを入力してください');
+      return;
+    }
+    say('🔄 GitHubと通信中...');
+    try{
+      var host=['api','github.com'].join('.');
+      var url='https://'+host+'/repos/'+encodeURIComponent(cfg.user)+'/'+encodeURIComponent(cfg.repo)+'/contents/'+encodeURIComponent(cfg.file||'weekly-pack.json')+'?ref='+encodeURIComponent(cfg.branch||'main')+'&t='+Date.now();
+      var res=await fetch(url,{headers:{'Authorization':'Bearer '+cfg.token,'Accept':'application/vnd.github.raw+json'}});
+      if(!res.ok)throw new Error('HTTP '+res.status+(res.status===401?' (トークン無効)':res.status===404?' (リポジトリ/ファイル名違い)':''));
+      var data=await res.json();
+      if(!force&&cfg.lastAt&&data.at&&data.at<=cfg.lastAt){
+        say('✅ 最新です（'+data.at.slice(0,16).replace('T',' ')+'）');
+        return;
+      }
+      if(typeof applyWeeklyPack!=='function')throw new Error('本体スクリプト読込エラー');
+      var ok=await applyWeeklyPack(data);
+      if(ok){
+        cfg.lastAt=data.at||new Date().toISOString();
+        setCfg(cfg);
+        say('🔄 同期完了！（'+data.dayRaces.length+'R・'+cfg.lastAt.slice(5,16).replace('T',' ')+'作成）');
+      }else{
+        say('⚠ データ形式エラー');
+      }
+    }catch(e){
+      say('❌ 同期エラー: '+e.message);
+    }
+  }
+  fill(getCfg());
+  if(g('ghSave'))g('ghSave').onclick=function(){
+    var c=read(),ok=setCfg(c);
+    say(ok?'✅ 設定を保存しました':'⚠ 保存失敗（プライベートブラウズ等を解除してください）');
+  };
+  if(g('ghSyncNow'))g('ghSyncNow').onclick=function(){
+    var c=read();setCfg(c);
+    runSync(true);
+  };
+  setTimeout(function(){
+    var c=getCfg();
+    fill(c);
+    if(c.auto!==false&&c.user&&c.repo&&c.token)runSync(false);
+  },1500);
+})();
 </script>
 </body>
 </html>

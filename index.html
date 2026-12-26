@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.26.8';
+const APP_VER = '2026.12.26.9';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -3346,13 +3346,13 @@ async function applyWeeklyPack(d){
 const ghCfg=()=>jg('kgh_cfg',{user:'',repo:'',branch:'main',file:'weekly-pack.json',token:'',auto:true,lastAt:''});
 function saveGhCfg(cfg){
   const ok=js('kgh_cfg',cfg);
-  try{if(IDB)IDB.transaction('horses','readwrite').objectStore('horses').put({name:'__gh_cfg__',cfg})}catch(e){}
+  try{if(IDB&&IDB.objectStoreNames.contains('horses'))IDB.transaction('horses','readwrite').objectStore('horses').put({name:'__gh_cfg__',cfg})}catch(e){}
   return ok;
 }
 async function loadGhCfgBackup(){
   const cur=ghCfg();
-  if(cur.user&&cur.token)return cur;
-  if(!IDB)return cur;
+  if(cur&&cur.user&&cur.token)return cur;
+  if(!IDB||!IDB.objectStoreNames.contains('horses'))return cur;
   return new Promise(res=>{
     try{
       const q=IDB.transaction('horses','readonly').objectStore('horses').get('__gh_cfg__');
@@ -3362,35 +3362,36 @@ async function loadGhCfgBackup(){
   });
 }
 function initGhSync(){
-  const fillForm=c=>{if($('#ghUser')){$('#ghUser').value=c.user||'';$('#ghRepo').value=c.repo||'';$('#ghBranch').value=c.branch||'main';$('#ghFile').value=c.file||'weekly-pack.json';$('#ghToken').value=c.token||'';$('#ghAuto').checked=c.auto!==false}};
+  let dirty=false;
+  ['ghUser','ghRepo','ghBranch','ghFile','ghToken','ghAuto'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=el.onchange=()=>{dirty=true}});
+  const fillForm=c=>{if(!c||dirty)return;if($('#ghUser')){$('#ghUser').value=c.user||'';$('#ghRepo').value=c.repo||'';$('#ghBranch').value=c.branch||'main';$('#ghFile').value=c.file||'weekly-pack.json';$('#ghToken').value=c.token||'';$('#ghAuto').checked=c.auto!==false}};
   fillForm(ghCfg());
+  const readForm=()=>({...ghCfg(),user:($('#ghUser')?.value||'').trim(),repo:($('#ghRepo')?.value||'').trim(),branch:($('#ghBranch')?.value||'').trim()||'main',file:($('#ghFile')?.value||'').trim()||'weekly-pack.json',token:($('#ghToken')?.value||'').trim(),auto:$('#ghAuto')?$('#ghAuto').checked:true});
   const sync=async(force)=>{
-    const cfg=await loadGhCfgBackup(),st=$('#ghStatus');
-    fillForm(cfg);
-    if(!cfg.user||!cfg.repo||!cfg.token){if(force&&st)st.textContent='ユーザー名・リポジトリ名・トークンを入力してください';return}
+    const cfg=force?readForm():await loadGhCfgBackup(),st=$('#ghStatus');
+    if(!cfg.user||!cfg.repo||!cfg.token){if(force&&st)st.textContent='⚠ ユーザー名・リポジトリ名・トークンを入力してください';return}
     if(st)st.textContent='同期確認中...';
     try{
       const url='https://'+['api','github.com'].join('.')+'/repos/'+encodeURIComponent(cfg.user)+'/'+encodeURIComponent(cfg.repo)+'/contents/'+encodeURIComponent(cfg.file||'weekly-pack.json')+'?ref='+encodeURIComponent(cfg.branch||'main')+'&t='+Date.now();
       const res=await fetch(url,{headers:{'Authorization':'Bearer '+cfg.token,'Accept':'application/vnd.github.raw+json'}});
-      if(!res.ok)throw new Error('HTTP '+res.status);
+      if(!res.ok)throw new Error('HTTP '+res.status+(res.status===401?'(トークン無効)':res.status===404?'(リポジトリ/ファイル名違い)':''));
       const data=await res.json();
       if(!force&&cfg.lastAt&&data.at&&data.at<=cfg.lastAt){if(st)st.textContent='最新です（'+data.at.slice(0,16).replace('T',' ')+'）';return}
       const ok=await applyWeeklyPack(data);
       if(ok){
-        cfg.lastAt=data.at||new Date().toISOString();saveGhCfg(cfg);
-        const msg=`🔄 GitHubから最新データ（${data.dayRaces.length}R・${cfg.lastAt.slice(5,16).replace('T',' ')}作成）を自動同期しました`;
+        cfg.lastAt=data.at||new Date().toISOString();saveGhCfg(cfg);dirty=false;
+        const msg=`🔄 GitHubから最新データ（${data.dayRaces.length}R・${cfg.lastAt.slice(5,16).replace('T',' ')}作成）を同期しました`;
         if(st)st.textContent=msg;$('#msg').textContent=msg;
-      }
+      }else if(st)st.textContent='⚠ データの形式が一致しません';
     }catch(e){if(st)st.textContent='同期エラー: '+e.message}
   };
   if($('#ghSave'))$('#ghSave').onclick=()=>{
-    const cur=ghCfg();
-    const ok=saveGhCfg({...cur,user:$('#ghUser').value.trim(),repo:$('#ghRepo').value.trim(),branch:$('#ghBranch').value.trim()||'main',file:$('#ghFile').value.trim()||'weekly-pack.json',token:$('#ghToken').value.trim(),auto:$('#ghAuto').checked});
-    const st=$('#ghStatus');
-    if(st)st.textContent=ok?'✅ 設定を保存しました':'⚠ 保存に失敗しました（プライベートブラウズ等をご確認ください）';
+    const cfg=readForm(),ok=saveGhCfg(cfg),st=$('#ghStatus');
+    dirty=false;
+    if(st)st.textContent=ok?'✅ 設定を保存しました':'⚠ 保存に失敗しました（容量上限またはプライベートブラウズ）';
   };
   if($('#ghSyncNow'))$('#ghSyncNow').onclick=()=>{if($('#ghSave'))$('#ghSave').onclick();sync(true)};
-  setTimeout(async()=>{const c=await loadGhCfgBackup();fillForm(c);if(c.auto!==false&&c.user&&c.repo&&c.token)sync(false)},1200);
+  setTimeout(async()=>{const c=await loadGhCfgBackup();fillForm(c);if(c&&c.auto!==false&&c.user&&c.repo&&c.token)sync(false)},1500);
 }
 const _origRenderRec=renderRec;
 renderRec=function(){_origRenderRec();if($('#wkx'))$('#wkx').onclick=exportWeeklyPack};

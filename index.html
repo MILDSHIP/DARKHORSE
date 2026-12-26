@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.26.6';
+const APP_VER = '2026.12.26.7';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -928,39 +928,64 @@ function srEt(r){const hs=r.horses.filter(h=>h.odds>0&&r.res.includes(h.no)),N=r
  const K=Math.max(1,Math.floor(N/4)),inv=hs.map(h=>1/h.odds),sm=inv.reduce((a,b)=>a+b,0),p=inv.map(x=>x/sm),acc=new Array(p.length).fill(0),used=new Array(p.length).fill(0);
  const rec=(w,s,d)=>{const den=1-s;if(den<1e-9)return;for(let i=0;i<p.length;i++){if(used[i])continue;const q=w*p[i]/den;acc[i]+=q;if(d<K-1&&q>1e-5){used[i]=1;rec(q,s+p[i],d+1);used[i]=0}}};
  rec(1,0,0);c={sig,K,et:new Map(hs.map((h,i)=>[h.no,Math.min(1,acc[i])]))};SR_ET.set(r,c);return c}
-function sireStats(){const R0=RACE;if(!R0.venue||!R0.surf||!R0.dist)return null;
- const sig=RECV+':'+RECS.length;if(sig!==SR_SIG){SR_SIG=sig;SR_CACHE.clear();SR_IDX=new Map();RECS.forEach(r=>{if(r.res&&r.race&&r.race.venue){const k=r.race.venue+'|'+r.race.surf+'|'+r.race.dist;(SR_IDX.get(k)||SR_IDX.set(k,[]).get(k)).push(r)}})}
- const gc=g=>g==='良'?'良':'道悪',ioOf=r=>r.io||guessIO(r.venue,r.surf,r.dist,(r.cond||'')+(r.title||'')),r0io=ioOf(R0),ck=[R0.venue,R0.surf,R0.dist,r0io,R0.going,EST_RUNNING?'':R0.title].join('|');
- if(SR_CACHE.has(ck))return SR_CACHE.get(ck);
- const sf=R0.surf==='T'?'芝':'ダ',base=R0.venue+' '+sf+R0.dist+(r0io||''),same=SR_IDX.get(R0.venue+'|'+R0.surf+'|'+R0.dist)||[],all=()=>{const a=[];SR_IDX.forEach((v,k)=>{const q=k.split('|');if(q[1]===R0.surf&&+q[2]===R0.dist)a.push(...v)});return a},io=r=>ioOf(r.race)===r0io;
- const lv=[{lab:base+'・'+(R0.going||'良'),src:same,f:r=>io(r)&&r.race.going===R0.going},{lab:base+'・'+gc(R0.going),src:same,f:r=>io(r)&&gc(r.race.going)===gc(R0.going)},{lab:base,src:same,f:io}];
- let out=null;
- for(const L of lv){const rs=(L.src||all()).filter(r=>(EST_RUNNING||r.title!==R0.title)&&L.f(r)),m=new Map(),dm=new Map();let tot=0,nrec=0;
-  rs.forEach(r=>{const c=srEt(r);if(!c)return;let u=false;r.horses.forEach(h=>{const i=r.res.indexOf(h.no);if(i<0||!c.et.has(h.no))return;const ad=(mp,k)=>{const a=mp.get(k)||{n:0,t:0,et:0};a.n++;if(i<c.K)a.t++;a.et+=c.et.get(h.no);mp.set(k,a)};if(h.sire){ad(m,h.sire);u=true;tot++}if(h.damsire)ad(dm,h.damsire)});if(u)nrec++});
-  if(nrec>=10&&tot>=100){const fin=mp=>{mp.forEach(a=>{a.diff=(a.t-a.et)/(a.n+10);a.rate=a.t/a.n});return[...mp.entries()].filter(([s,a])=>a.n>=SR_MIN).map(([s,a])=>({s,...a})).sort((a,b)=>b.rate-a.rate||b.n-a.n)},rank=fin(m),drank=fin(dm);out={lab:L.lab,nrec,tot,rank,top:rank.slice(0,5),map:m,drank,dtop:drank.slice(0,5),dmap:dm};break}}
- if(!out)out={lab:'',nrec:0,tot:0,rank:[],top:[],map:new Map(),drank:[],dtop:[],dmap:new Map(),have:RECS.filter(r=>r.horses.some(x=>x.sire)).length};
- SR_CACHE.set(ck,out);return out}
+
+
+const GD_ORD=['良','稍重','重','不良'];
+let STAT_GR=null;
+function statRangeLabel(){return STAT_GR?GD_ORD[STAT_GR[0]]+(STAT_GR[0]===STAT_GR[1]?'のみ':'〜'+GD_ORD[STAT_GR[1]]):''}
+function statLevels(R0,same,ioFn){
+  const sf=R0.surf==='T'?'芝':'ダ',r0io=R0.io||guessIO(R0.venue,R0.surf,R0.dist,(R0.cond||'')+(R0.title||'')),base=R0.venue+' '+sf+R0.dist+(r0io||''),gc=g=>g==='良'?'良':'道悪';
+  if(STAT_GR){
+    const [a,b]=STAT_GR,set=new Set(GD_ORD.slice(a,b+1));
+    return[{lab:base+'・'+statRangeLabel(),src:same,f:r=>ioFn(r)&&set.has(r.race.going||'良')}];
+  }
+  return[
+    {lab:base+'・'+(R0.going||'良'),src:same,f:r=>ioFn(r)&&r.race.going===R0.going},
+    {lab:base+'・'+gc(R0.going),src:same,f:r=>ioFn(r)&&gc(r.race.going)===gc(R0.going)},
+    {lab:base,src:same,f:ioFn}
+  ];
+}
+function sireStats(forceGr){const R0=RACE;if(!R0.venue||!R0.surf||!R0.dist)return null;
+ const svG=STAT_GR;if(forceGr!==undefined)STAT_GR=forceGr;
+ try{
+  const sig=RECV+':'+RECS.length;if(sig!==SR_SIG){SR_SIG=sig;SR_CACHE.clear();SR_IDX=new Map();RECS.forEach(r=>{if(r.res&&r.race&&r.race.venue){const k=r.race.venue+'|'+r.race.surf+'|'+r.race.dist;(SR_IDX.get(k)||SR_IDX.set(k,[]).get(k)).push(r)}})}
+  const ioOf=r=>r.io||guessIO(r.venue,r.surf,r.dist,(r.cond||'')+(r.title||'')),r0io=ioOf(R0),gTag=STAT_GR?STAT_GR.join('-'):'',ck=[R0.venue,R0.surf,R0.dist,r0io,gTag||R0.going,EST_RUNNING?'':R0.title,gTag].join('|');
+  if(SR_CACHE.has(ck))return SR_CACHE.get(ck);
+  const same=SR_IDX.get(R0.venue+'|'+R0.surf+'|'+R0.dist)||[],all=()=>{const a=[];SR_IDX.forEach((v,k)=>{const q=k.split('|');if(q[1]===R0.surf&&+q[2]===R0.dist)a.push(...v)});return a},io=r=>ioOf(r.race)===r0io;
+  const lv=statLevels(R0,same,io),minR=STAT_GR?3:10,minT=STAT_GR?30:100,minN=STAT_GR?5:SR_MIN;
+  let out=null;
+  for(const L of lv){const rs=(L.src||all()).filter(r=>(EST_RUNNING||r.title!==R0.title)&&L.f(r)),m=new Map(),dm=new Map();let tot=0,nrec=0;
+   rs.forEach(r=>{const c=srEt(r);if(!c)return;let u=false;r.horses.forEach(h=>{const i=r.res.indexOf(h.no);if(i<0||!c.et.has(h.no))return;const ad=(mp,k)=>{const a=mp.get(k)||{n:0,t:0,et:0};a.n++;if(i<c.K)a.t++;a.et+=c.et.get(h.no);mp.set(k,a)};if(h.sire){ad(m,h.sire);u=true;tot++}if(h.damsire)ad(dm,h.damsire)});if(u)nrec++});
+   if(nrec>=minR&&tot>=minT){const fin=mp=>{mp.forEach(a=>{a.diff=(a.t-a.et)/(a.n+10);a.rate=a.t/a.n});return[...mp.entries()].filter(([s,a])=>a.n>=minN).map(([s,a])=>({s,...a})).sort((a,b)=>b.rate-a.rate||b.n-a.n)},rank=fin(m),drank=fin(dm);out={lab:L.lab,nrec,tot,rank,top:rank.slice(0,5),map:m,drank,dtop:drank.slice(0,5),dmap:dm};break}}
+  if(!out)out={lab:'',nrec:0,tot:0,rank:[],top:[],map:new Map(),drank:[],dtop:[],dmap:new Map(),have:RECS.filter(r=>r.horses.some(x=>x.sire)).length};
+  SR_CACHE.set(ck,out);return out;
+ }finally{STAT_GR=svG}
+}
 function srAdj(h,P,f){h.asr=0;if(!f.sr_on)return 0;const sm=sireStats();if(!sm)return 0;const sv=h.sire&&sm.map.get(h.sire),dsv=h.damsire&&sm.dmap.get(h.damsire);let v=0;if(sv&&sv.n>=SR_MIN)v+=(P.srw??1)*(sv.rate-.25);if(dsv&&dsv.n>=SR_MIN)v+=(P.dsrw??.5)*(dsv.rate-.25);if(!v)return 0;return h.asr=Math.max(-.35,Math.min(.35,v))}
 const srFmt=(x,i)=>`${i+1}位 ${esc(x.s)} ${x.t}/${x.n} 好走率${(x.rate*100).toFixed(1)}% (乖離${x.diff>=0?'+':''}${(x.diff*100).toFixed(1)}%)`;
-function sireHtml(sm){if(!sm)return'';if(!sm.rank.length&&!sm.drank.length)return `<p class="sub">同条件の血統の好走率は、記録が足りないため出せません(対象レース10件以上・延べ100頭以上が必要。種牡馬が保存された記録は${sm.have??0}件)。</p>`;
+function sireHtml(sm){if(!sm)return'';if(!sm.rank.length&&!sm.drank.length)return `<p class="sub">同条件の血統の好走率は、記録が足りないため出せません(対象レース${STAT_GR?3:10}件以上・延べ${STAT_GR?30:100}頭以上が必要。種牡馬が保存された記録は${sm.have??0}件)。</p>`;
  const dam=SIRE_TAB==='dam',wst=SIRE_ORD==='worst',r=wst?[...(dam?sm.drank:sm.rank)].reverse():(dam?sm.drank:sm.rank),top=r.slice(0,5),mid=r.slice(5,15),low=r.slice(15),tb=(t,l,n)=>`<button class="sm sirtab${(dam?'dam':'sire')===t?' on':''}" data-t="${t}">${l} (${n})</button>`,ob=(o,l)=>`<button class="sm sirord${(wst?'worst':'best')===o?' on':''}" data-o="${o}">${l}</button>`;
  return `<div class="sirep"><div style="display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between"><div><b>同条件の血統 好走率${wst?'(ワースト)':''}</b> ${tb('sire','父',sm.rank.length)} ${tb('dam','母父',sm.drank.length)} ｜ ${ob('best','ベスト')} ${ob('worst','ワースト')} <span class="sub" style="margin:0">(${esc(sm.lab)}: ${sm.nrec}R・延べ${sm.tot}頭)</span></div><input type="text" id="sireSearch" placeholder="${dam?'母父を検索...':'種牡馬を検索...'}" style="width:180px;display:inline-block"></div>
-<div id="sireMain">${r.length?`<div class="sr2"><div>${top.map((x,i)=>`<div style="${i<3?'font-size:15px;font-weight:800;color:'+(wst?'#c0392b':'#1e8449'):'font-size:13px;font-weight:700'};margin:2px 0">${srFmt(x,i)}</div>`).join('')}</div><div class="sr3" style="font-size:11.5px;line-height:1.45">${mid.map((x,i)=>`<div>${srFmt(x,i+5)}</div>`).join('')}</div></div>${low.length?`<details style="margin-top:6px"><summary>16位以下を横スクロールで表示(全${low.length}頭)</summary><div style="overflow-x:auto;white-space:nowrap;padding:6px 4px;font-size:11px">${low.map((x,i)=>srFmt(x,i+15)).join(' ｜ ')}</div></details>`:''}`:'<div class="sub">この区分は、'+SR_MIN+'走以上の対象がまだありません。</div>'}</div><div id="sireRes" style="display:none;font-size:12px;line-height:1.6"></div></div>`}
+<div id="sireMain">${r.length?`<div class="sr2"><div>${top.map((x,i)=>`<div style="${i<3?'font-size:15px;font-weight:800;color:'+(wst?'#c0392b':'#1e8449'):'font-size:13px;font-weight:700'};margin:2px 0">${srFmt(x,i)}</div>`).join('')}</div><div class="sr3" style="font-size:11.5px;line-height:1.45">${mid.map((x,i)=>`<div>${srFmt(x,i+5)}</div>`).join('')}</div></div>${low.length?`<details style="margin-top:6px"><summary>16位以下を横スクロールで表示(全${low.length}頭)</summary><div style="overflow-x:auto;white-space:nowrap;padding:6px 4px;font-size:11px">${low.map((x,i)=>srFmt(x,i+15)).join(' ｜ ')}</div></details>`:''}`:'<div class="sub">この区分は、'+(STAT_GR?5:SR_MIN)+'走以上の対象がまだありません。</div>'}</div><div id="sireRes" style="display:none;font-size:12px;line-height:1.6"></div></div>`}
 function sireBind(sm){const q=$('#sireSearch');if(!q||!sm)return;document.querySelectorAll('.sirtab').forEach(b=>b.onclick=()=>{if(SIRE_TAB===b.dataset.t)return;SIRE_TAB=b.dataset.t;SIRE_Q='';const bx=document.querySelector('.sirep');if(bx){bx.outerHTML=sireHtml(sm);sireBind(sm)}});
  document.querySelectorAll('.sirord').forEach(b=>b.onclick=()=>{if(SIRE_ORD===b.dataset.o)return;SIRE_ORD=b.dataset.o;const bx=document.querySelector('.sirep');if(bx){bx.outerHTML=sireHtml(sm);sireBind(sm)}});
- const L0=SIRE_TAB==='dam'?sm.drank:sm.rank,L=SIRE_ORD==='worst'?[...L0].reverse():L0,go=()=>{const v=q.value.trim(),mn=$('#sireMain'),rs=$('#sireRes');SIRE_Q=q.value;if(!v){mn.style.display='';rs.style.display='none';return}const hits=L.map((x,i)=>[x,i]).filter(([x])=>x.s.includes(v));mn.style.display='none';rs.style.display='';rs.innerHTML=hits.length?hits.map(([x,i])=>`<div>${srFmt(x,i)}</div>`).join(''):'<div class="sub">該当する血統がありません(出走'+SR_MIN+'走未満はランキング対象外です)</div>'};q.value=SIRE_Q;q.oninput=go;go()}
-function jkStats(){const R0=RACE;if(!R0.venue||!R0.surf||!R0.dist)return null;
- sireStats();if(JK_SIG!==SR_SIG){JK_SIG=SR_SIG;JK_CACHE.clear()}
- const gc=g=>g==='良'?'良':'道悪',ioOf=r=>r.io||guessIO(r.venue,r.surf,r.dist,(r.cond||'')+(r.title||'')),r0io=ioOf(R0),ck=[R0.venue,R0.surf,R0.dist,r0io,R0.going,EST_RUNNING?'':R0.title].join('|');
- if(JK_CACHE.has(ck))return JK_CACHE.get(ck);
- const sf=R0.surf==='T'?'芝':'ダ',base=R0.venue+' '+sf+R0.dist+(r0io||''),same=SR_IDX.get(R0.venue+'|'+R0.surf+'|'+R0.dist)||[],all=()=>{const a=[];SR_IDX.forEach((v,k)=>{const q=k.split('|');if(q[1]===R0.surf&&+q[2]===R0.dist)a.push(...v)});return a},io=r=>ioOf(r.race)===r0io;
- const lv=[{lab:base+'・'+(R0.going||'良'),src:same,f:r=>io(r)&&r.race.going===R0.going},{lab:base+'・'+gc(R0.going),src:same,f:r=>io(r)&&gc(r.race.going)===gc(R0.going)},{lab:base,src:same,f:io}];
- let out=null;
- for(const L of lv){const rs=(L.src||all()).filter(r=>(EST_RUNNING||r.title!==R0.title)&&L.f(r)),m=new Map(),dm=new Map();let tot=0,nrec=0;
-  rs.forEach(r=>{const c=srEt(r);if(!c)return;let u=false;r.horses.forEach(h=>{const i=r.res.indexOf(h.no);if(i<0||!c.et.has(h.no))return;const ad=(mp,k)=>{const a=mp.get(k)||{n:0,t:0,et:0};a.n++;if(i<c.K)a.t++;a.et+=c.et.get(h.no);mp.set(k,a)};if(h.jk){ad(m,normJk(h.jk));u=true;tot++}});if(u)nrec++});
-  if(nrec>=10&&tot>=100){const fin=mp=>{mp.forEach(a=>{a.diff=(a.t-a.et)/(a.n+10);a.rate=a.t/a.n});return[...mp.entries()].filter(([s,a])=>a.n>=JK_MIN).map(([s,a])=>({s,...a})).sort((a,b)=>b.rate-a.rate||b.n-a.n)},rank=fin(m),drank=fin(dm);out={lab:L.lab,nrec,tot,rank,top:rank.slice(0,5),map:m,drank,dtop:drank.slice(0,5),dmap:dm};break}}
- if(!out)out={lab:'',nrec:0,tot:0,rank:[],top:[],map:new Map(),drank:[],dtop:[],dmap:new Map(),have:RECS.filter(r=>r.horses.some(x=>x.jk)).length};
- JK_CACHE.set(ck,out);return out}
+ const L0=SIRE_TAB==='dam'?sm.drank:sm.rank,L=SIRE_ORD==='worst'?[...L0].reverse():L0,go=()=>{const v=q.value.trim(),mn=$('#sireMain'),rs=$('#sireRes');SIRE_Q=q.value;if(!v){mn.style.display='';rs.style.display='none';return}const hits=L.map((x,i)=>[x,i]).filter(([x])=>x.s.includes(v));mn.style.display='none';rs.style.display='';rs.innerHTML=hits.length?hits.map(([x,i])=>`<div>${srFmt(x,i)}</div>`).join(''):'<div class="sub">該当する血統がありません(出走'+(STAT_GR?5:SR_MIN)+'走未満はランキング対象外です)</div>'};q.value=SIRE_Q;q.oninput=go;go()}
+function jkStats(forceGr){const R0=RACE;if(!R0.venue||!R0.surf||!R0.dist)return null;
+ const svG=STAT_GR;if(forceGr!==undefined)STAT_GR=forceGr;
+ try{
+  sireStats();if(JK_SIG!==SR_SIG){JK_SIG=SR_SIG;JK_CACHE.clear()}
+  const ioOf=r=>r.io||guessIO(r.venue,r.surf,r.dist,(r.cond||'')+(r.title||'')),r0io=ioOf(R0),gTag=STAT_GR?STAT_GR.join('-'):'',ck=[R0.venue,R0.surf,R0.dist,r0io,gTag||R0.going,EST_RUNNING?'':R0.title,gTag].join('|');
+  if(JK_CACHE.has(ck))return JK_CACHE.get(ck);
+  const same=SR_IDX.get(R0.venue+'|'+R0.surf+'|'+R0.dist)||[],all=()=>{const a=[];SR_IDX.forEach((v,k)=>{const q=k.split('|');if(q[1]===R0.surf&&+q[2]===R0.dist)a.push(...v)});return a},io=r=>ioOf(r.race)===r0io;
+  const lv=statLevels(R0,same,io),minR=STAT_GR?3:10,minT=STAT_GR?30:100,minN=STAT_GR?4:JK_MIN;
+  let out=null;
+  for(const L of lv){const rs=(L.src||all()).filter(r=>(EST_RUNNING||r.title!==R0.title)&&L.f(r)),m=new Map(),dm=new Map();let tot=0,nrec=0;
+   rs.forEach(r=>{const c=srEt(r);if(!c)return;let u=false;r.horses.forEach(h=>{const i=r.res.indexOf(h.no);if(i<0||!c.et.has(h.no))return;const ad=(mp,k)=>{const a=mp.get(k)||{n:0,t:0,et:0};a.n++;if(i<c.K)a.t++;a.et+=c.et.get(h.no);mp.set(k,a)};if(h.jk){ad(m,normJk(h.jk));u=true;tot++}});if(u)nrec++});
+   if(nrec>=minR&&tot>=minT){const fin=mp=>{mp.forEach(a=>{a.diff=(a.t-a.et)/(a.n+10);a.rate=a.t/a.n});return[...mp.entries()].filter(([s,a])=>a.n>=minN).map(([s,a])=>({s,...a})).sort((a,b)=>b.rate-a.rate||b.n-a.n)},rank=fin(m),drank=fin(dm);out={lab:L.lab,nrec,tot,rank,top:rank.slice(0,5),map:m,drank,dtop:drank.slice(0,5),dmap:dm};break}}
+  if(!out)out={lab:'',nrec:0,tot:0,rank:[],top:[],map:new Map(),drank:[],dtop:[],dmap:new Map(),have:RECS.filter(r=>r.horses.some(x=>x.jk)).length};
+  JK_CACHE.set(ck,out);return out;
+ }finally{STAT_GR=svG}
+}
 const jkFmt=(x,i)=>`${i+1}位 ${esc(x.s)} ${x.t}/${x.n} 好走率${(x.rate*100).toFixed(1)}% (乖離${x.diff>=0?'+':''}${(x.diff*100).toFixed(1)}%)`;
 function jkHtml(sm){if(!sm)return'';if(!sm.rank.length&&!sm.drank.length)return `<p class="sub">同条件の騎手の好走率は、記録が足りないため出せません(対象レース10件以上・延べ100頭以上が必要。騎手が保存された記録は${sm.have??0}件)。</p>`;
  const dam=JK_TAB==='dam',wst=JK_ORD==='worst',r=wst?[...(dam?sm.drank:sm.rank)].reverse():(dam?sm.drank:sm.rank),top=r.slice(0,5),mid=r.slice(5,15),low=r.slice(15),tb=(t,l,n)=>`<button class="sm jktab${(dam?'dam':'sire')===t?' on':''}" data-t="${t}">${l} (${n})</button>`,ob=(o,l)=>`<button class="sm jkord${(wst?'worst':'best')===o?' on':''}" data-o="${o}">${l}</button>`;
@@ -2453,22 +2478,21 @@ function render(){const sl=($('#bz')||{}).scrollLeft||0,sy=window.scrollY,ae=doc
   else body=r.g.map(g=>{const A=g.A.map(wc).join(''),P=(g.P||[]).map(wc).join(''),one=g.bt==='win'||g.bt==='place';return `<div style="margin:4px 0"><b>${KL[g.bt]}</b> ${one?A:g.mode==='box'?'BOX '+A:'軸 '+A+' → 相手 '+P} <span class="skip">${g.n}点</span></div>`}).join('')+`<div class="skip">計${tot}点 / ${tot*100}円</div><details><summary>全${tot}点を表示</summary>${r.t.map(x=>`<span class="chip">${esc(fmt(x))}</span>`).join('')}</details>`;
   return `<div class="bet"><h3>${esc(bp.name)}</h3><p>${esc(bdesc(bp))}${r.note?'('+esc(r.note)+')':''}</p>${body}</div>`};
  const bres=BETS.map(bp=>({bp,r:mkTix(bp,hs,ctx)})),bc=bres.map(o=>card(o.bp,o.r)).join('')||'<p class="sub">買い目パターンがありません。下の「買い目パターン」から追加してください。</p>';
- const warn=RACE.okcls?'':'1勝・2勝クラス・未勝利以外のレースです(暫定ルールはこのクラス向け)。';const gsrc=$('#gd').value?'手動選択':RACE.g0?'自動検出':'未検出・既定は良(上の選択欄で指定)',sm=sireStats();
+ const warn=RACE.okcls?'':'1勝・2勝クラス・未勝利以外のレースです(暫定ルールはこのクラス向け)。';const gsrc=$('#gd').value?'手動選択':RACE.g0?'自動検出':'未検出・既定は良(上の選択欄で指定)',sm=sireStats(null);
  try{groupSamePastRaces(hs);const kk=simKey(hs);if(!(SIMR&&SIMR._k===kk)){SIMR=calcLapPaceEval(hs,PC);SIMR._k=kk}}catch(e){}
  $('#out').innerHTML=`<h2 style="display:flex;flex-wrap:wrap;align-items:center;gap:4px">${esc(RACE.title||'出馬表')}<span id="cdbox">${postCountdownHtml()}</span></h2>
-<div class="head"><span>発走 <b>${esc(RACE.time||'?')}</b></span><span>${RACE.surf==='T'?'芝':'ダート'} <b>${RACE.dist||'?'}m</b> ${esc(RACE.turn||'')}</span><span>オッズ <b>${esc(RACE.odds)}</b></span><span>${esc(RACE.cond)}</span><span>馬場 <b>${esc(RACE.going)}</b> <span class="sub">(${gsrc})</span></span><span>展開 <b>${(SIMR&&SIMR._k===simKey(hs))?esc(SIMR.simPace):PC.k+'ペース想定'}</b></span><span>1番人気 <b>${wo[0]?wo[0].odds:'-'}倍</b></span><span>上位3頭の支持率 <b>${(ctx.t3*100).toFixed(0)}%</b></span><span>パターン <b>${esc(WP.name)}</b></span></div>
+<div class="head"><span>発走 <b>${esc(RACE.time||'?')}</b></span><span>${RACE.surf==='T'?'芝':'ダート'} <b>${RACE.dist||'?'}m</b> ${esc(RACE.turn||'')}</span><span>オッズ <b>${RACE.odds)}</b></span><span>${esc(RACE.cond)}</span><span>馬場 <b>${esc(RACE.going)}</b> <span class="sub">(${gsrc})</span></span><span>展開 <b>${(SIMR&&SIMR._k===simKey(hs))?esc(SIMR.simPace):PC.k+'ペース想定'}</b></span><span>1番人気 <b>${wo[0]?wo[0].odds:'-'}倍</b></span><span>上位3頭の支持率 <b>${(ctx.t3*100).toFixed(0)}%</b></span><span>パターン <b>${esc(WP.name)}</b></span></div>
 ${warn?`<div class="head" style="color:var(--hot)">${warn}</div>`:''}
 ${provHtml()}${cardGapHtml()}${lapMissHtml(hs)}
 ${(V8=v8Calc(hs),'')}${simPanelHtml(hs,PC)}
-<details style="margin:8px 0"><summary><b>📚 同条件の血統・騎手ランキング詳細（検索・全順位）</b></summary>${sireHtml(sm)}${jkHtml(jkStats())}</details>
+<details id="stdet" style="margin:8px 0"${STAT_GR?' open':''}><summary><b>📚 同条件の血統・騎手ランキング詳細（検索・全順位）</b></summary><div style="margin:6px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px"><span>集計馬場:</span><button class="sm" id="stgrAuto" style="${!STAT_GR?'':'background:transparent;color:inherit;border:1px solid var(--line)'}">自動(当日準拠)</button><span>範囲指定:</span><select id="stgrFrom" style="padding:2px 6px;font-size:12px">${GD_ORD.map((g,i)=>`<option value="${i}"${(STAT_GR?STAT_GR[0]:0)===i?' selected':''}>${g}</option>`).join('')}</select><span>〜</span><select id="stgrTo" style="padding:2px 6px;font-size:12px">${GD_ORD.map((g,i)=>`<option value="${i}"${(STAT_GR?STAT_GR[1]:3)===i?' selected':''}>${g}</option>`).join('')}</select>${STAT_GR?`<span class="sub" style="margin:0">(${statRangeLabel()}で表示中・勝率計算には影響しません)</span>`:''}</div>${sireHtml(sireStats())}${jkHtml(jkStats())}</details>
 <h2>出走馬(印・予想・馬柱)</h2>${utab(hs,sm,PC)}
-<div style="margin:10px 0"><button id="cp">結果をコピー</button></div>
-<h2>展開予想(位置取り)</h2>${trackSvg(hs)}`;
+<div style="margin:10px 0"><button id="cp">結果をコピー</button></div>`;
  const html0=$('#out').innerHTML,bind=()=>{
 
  {document.querySelectorAll('input.pvx').forEach(i=>i.onchange=()=>{const h=H.find(x=>x.no==i.dataset.no);if(h){h.out=!i.checked;render();if(CUR_DAY_KEY)saveDayCache()}})}
  {const rd=$('#radd');if(rd)rd.ontoggle=()=>{if(rd.open&&!rd.dataset.done){const bx=$('#radcards');if(bx){bx.innerHTML=RADAR_BUILD();rd.dataset.done='1'}}}}
- sireBind(sm);jkBind(jkStats());{const cb=$('#cgcp');if(cb)cb.onclick=()=>copyMissNames(cardGaps())}$('#cp').onclick=()=>{const t=[RACE.title,'発走 '+RACE.time+' / オッズ '+RACE.odds+' / '+WP.name,'印: '+(hs.filter(h=>FOC.has(fk(h))).map(h=>FOC.get(fk(h))+h.no).join(' ')||'なし'),'切り: '+(hs.filter(isCut).map(h=>h.no).join(',')||'なし'),...bres.map(o=>o.bp.name+': '+(o.r.t.map(fmt).join(', ')||'見送り')),...hs.map(h=>h.no+' '+h.name+' 勝率'+(h.p*100).toFixed(1)+'% オッズ'+(h.odds||'-')+' EV'+(h.ev?h.ev.toFixed(2):'-'))].join('\n');
+ sireBind(sireStats());jkBind(jkStats());{const ga=$('#stgrAuto'),gf=$('#stgrFrom'),gt=$('#stgrTo');if(ga)ga.onclick=()=>{STAT_GR=null;RENDER_CACHE.clear();render()};const onRng=e=>{let a=+gf.value,b=+gt.value;if(a>b){if(e&&e.target===gf)b=a;else a=b}STAT_GR=[a,b];RENDER_CACHE.clear();render()};if(gf)gf.onchange=onRng;if(gt)gt.onchange=onRng}{const cb=$('#cgcp');if(cb)cb.onclick=()=>copyMissNames(cardGaps())}$('#cp').onclick=()=>{const t=[RACE.title,'発走 '+RACE.time+' / オッズ '+RACE.odds+' / '+WP.name,'印: '+(hs.filter(h=>FOC.has(fk(h))).map(h=>FOC.get(fk(h))+h.no).join(' ')||'なし'),'切り: '+(hs.filter(isCut).map(h=>h.no).join(',')||'なし'),...bres.map(o=>o.bp.name+': '+(o.r.t.map(fmt).join(', ')||'見送り')),...hs.map(h=>h.no+' '+h.name+' 勝率'+(h.p*100).toFixed(1)+'% オッズ'+(h.odds||'-')+' EV'+(h.ev?h.ev.toFixed(2):'-'))].join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#cp').textContent='コピーしました',()=>{$('#msg').textContent='コピーできませんでした。'})};
  document.querySelectorAll('td input[type=number]').forEach(i=>i.onchange=()=>{const h=H.find(x=>x.no==i.dataset.no);h.odds=i.value?+i.value:null;render()});
  document.querySelectorAll('.run').forEach(el=>el.onclick=()=>{const h=H.find(x=>x.no==el.dataset.h),r=h.runs[el.dataset.r];r.ex=!r.ex;const k=rk(h,r);if(r.ex)EX.add(k);else EX.delete(k);svx();clearHorseCache([h.name]);render();if(CUR_DAY_KEY){saveDayCache();renderDayTabs()}});
@@ -2877,7 +2901,9 @@ function saveDayCache(){
     for(const d of [3,2,1]){try{localStorage.setItem('kday_cache',JSON.stringify({cur:CUR_DAY_KEY,list:mk(d)}));return}catch(e){}}
   },300);
 }
-function loadDayCache(){try{const raw=JSON.parse(localStorage.getItem('kday_cache')||'null');if(!raw||!Array.isArray(raw.list))return;const lim=Date.now()-8*86400000;DAY_RACES=raw.list.map(x=>({key:x.key,gdSel:x.gdSel||'',rkSel:x.rkSel||'',badge:x.badge||'',hot:!!x.hot,race:revR(x.race),hs:x.hs.map(revH)})).filter(x=>x.race.date.getTime()>=lim);CUR_DAY_KEY=raw.cur||'';if(DAY_RACES.length){const n=new Date(),td=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'),ds=[...new Set(DAY_RACES.map(x=>x.key.split('|')[0]))].sort(),tgtD=ds.includes(td)?td:(ds.find(d=>d>td)||ds[ds.length-1]),inDay=DAY_RACES.filter(x=>x.key.startsWith(tgtD+'|')).sort((a,b)=>(+(a.key.split('|')[2]||99))-(+(b.key.split('|')[2]||99)));const cur=(CUR_DAY_KEY.startsWith(tgtD+'|')&&inDay.find(x=>x.key===CUR_DAY_KEY))||inDay[0]||DAY_RACES[0];selectDayRace(cur.key,true)}else{renderDayTabs()}}catch(e){}}
+function loadDayCache(){try{
+  try{const aux=JSON.parse(localStorage.getItem('kpack_aux')||'null');if(aux){if(aux.wet)['T','D'].forEach(sf=>{if(aux.wet[sf])PACK_WET[sf]={s:new Map(aux.wet[sf].s||[]),d:new Map(aux.wet[sf].d||[])}});if(aux.sw)PACK_SW=aux.sw}}catch(e){}
+  const raw=JSON.parse(localStorage.getItem('kday_cache')||'null');if(!raw||!Array.isArray(raw.list))return;const lim=Date.now()-8*86400000;DAY_RACES=raw.list.map(x=>({key:x.key,gdSel:x.gdSel||'',rkSel:x.rkSel||'',badge:x.badge||'',hot:!!x.hot,race:revR(x.race),hs:x.hs.map(revH)})).filter(x=>x.race.date.getTime()>=lim);CUR_DAY_KEY=raw.cur||'';if(DAY_RACES.length){const n=new Date(),td=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'),ds=[...new Set(DAY_RACES.map(x=>x.key.split('|')[0]))].sort(),tgtD=ds.includes(td)?td:(ds.find(d=>d>td)||ds[ds.length-1]),inDay=DAY_RACES.filter(x=>x.key.startsWith(tgtD+'|')).sort((a,b)=>(+(a.key.split('|')[2]||99))-(+(b.key.split('|')[2]||99)));const cur=(CUR_DAY_KEY.startsWith(tgtD+'|')&&inDay.find(x=>x.key===CUR_DAY_KEY))||inDay[0]||DAY_RACES[0];selectDayRace(cur.key,true)}else{renderDayTabs()}}catch(e){}}
 function updateCurrentDayBadge(){
  const item=DAY_RACES.find(x=>x.key===CUR_DAY_KEY);if(!item)return;
  const act=item.hs.filter(h=>!h.out);if(!act.length)return;
@@ -3221,13 +3247,17 @@ function buildWeeklyPack(){
     const io=RACE.io||guessIO(RACE.venue,RACE.surf,RACE.dist,(RACE.cond||'')+(RACE.title||''));
     ['良','稍重','重','不良'].forEach(g=>{
       RACE.going=g;
-      const ck=[RACE.venue,RACE.surf,RACE.dist,io,g,''].join('|');
-      if(!doneCk.has(ck)){
-        doneCk.add(ck);
-        crsCache.sr[ck]=slimSt(sireStats(),allSires,allDamsires,SR_MIN,SR_MIN);
-        crsCache.jk[ck]=slimSt(jkStats(),allJks,new Set(),JK_MIN,JK_MIN);
-        crsCache.db[ck]=slimSt(dbStats(),allDams,allBreeders,9999,20);
-      }
+      const grList=[null];for(let a=0;a<4;a++)for(let b=a;b<4;b++)grList.push([a,b]);
+      grList.forEach(gr=>{
+        const gTag=gr?gr.join('-'):'',ck=[RACE.venue,RACE.surf,RACE.dist,io,gTag||g,'',gTag].join('|');
+        if(!doneCk.has(ck)){
+          doneCk.add(ck);
+          const mnS=gr?5:SR_MIN,mnJ=gr?4:JK_MIN;
+          crsCache.sr[ck]=slimSt(sireStats(gr),allSires,allDamsires,mnS,mnS);
+          crsCache.jk[ck]=slimSt(jkStats(gr),allJks,new Set(),mnJ,mnJ);
+          if(!gr)crsCache.db[ck]=slimSt(dbStats(),allDams,allBreeders,9999,20);
+        }
+      });
       const tk=[RACE.venue,RACE.surf,RACE.dist,g==='良'?'良':'道悪',curRk()].join('|');
       if(!doneTk.has(tk)){
         doneTk.add(tk);
@@ -3278,11 +3308,22 @@ async function applyWeeklyPack(d){
     });
     dbReplace(RECS);
   }
+  if(Array.isArray(d.pat))js('kpat',d.pat);
+  if(Array.isArray(d.bet)){BETS=d.bet.map(normB);js('kbet',BETS)}
+  if(d.th){LEAD.th={...TH0,...d.th,ver:26};try{localStorage.setItem('kth',JSON.stringify(LEAD.th))}catch(e){}}
+  if(d.lead){LEAD.n=d.lead.n||'';LEAD.vm=d.lead.vm||{};LEAD.x=d.lead.x||[];LEAD.lk=d.lead.lk||'';saveLead()}
+  if(Array.isArray(d.graded)){GRADED_RACES=d.graded;js('kgraded',GRADED_RACES);try{renderGraded()}catch(e){}}
+
+  // 先にバージョンを更新してからキャッシュを流し込む（消去防止）
+  HVER++;RECV++;MEMO.clear();RV.clear();clearHorseCache();
+  const sig=RECV+':'+RECS.length;
+  SR_SIG=sig;JK_SIG=sig;DB_SIG=sig;TREND_SIG=sig;
+
   if(d.crsCache){
     const desMap=a=>new Map(Array.isArray(a)?a:[]);
     const rebSt=(v,mn,dmn)=>{if(!v)return null;const map=desMap(v.map),dmap=desMap(v.dmap),fin=(mp,m)=>[...mp.entries()].filter(([,a])=>a.n>=m).map(([s,a])=>({s,...a})).sort((a,b)=>b.rate-a.rate||b.n-a.n),rank=fin(map,mn),drank=fin(dmap,dmn);return{...v,map,dmap,rank,top:rank.slice(0,5),drank,dtop:drank.slice(0,5)}};
-    Object.entries(d.crsCache.sr||{}).forEach(([k,v])=>{const o=rebSt(v,SR_MIN,SR_MIN);if(o)SR_CACHE.set(k,o)});
-    Object.entries(d.crsCache.jk||{}).forEach(([k,v])=>{const o=rebSt(v,JK_MIN,JK_MIN);if(o)JK_CACHE.set(k,o)});
+    Object.entries(d.crsCache.sr||{}).forEach(([k,v])=>{const m=k.endsWith('|')?SR_MIN:5,o=rebSt(v,m,m);if(o)SR_CACHE.set(k,o)});
+    Object.entries(d.crsCache.jk||{}).forEach(([k,v])=>{const m=k.endsWith('|')?JK_MIN:4,o=rebSt(v,m,m);if(o)JK_CACHE.set(k,o)});
     Object.entries(d.crsCache.db||{}).forEach(([k,v])=>{const o=rebSt(v,3,20);if(o)DB_CACHE.set(k,o)});
     Object.entries(d.crsCache.tr||{}).forEach(([k,v])=>TREND_CACHE.set(k,v));
     if(d.crsCache.wet){
@@ -3291,19 +3332,15 @@ async function applyWeeklyPack(d){
       });
     }
     if(d.crsCache.sw)PACK_SW=d.crsCache.sw;
+    // 再読み込み時にも消えないよう保存
+    try{localStorage.setItem('kpack_aux',JSON.stringify({wet:d.crsCache.wet||null,sw:d.crsCache.sw||null}))}catch(e){}
   }
-  if(Array.isArray(d.pat))js('kpat',d.pat);
-  if(Array.isArray(d.bet)){BETS=d.bet.map(normB);js('kbet',BETS)}
-  if(d.th){LEAD.th={...TH0,...d.th,ver:26};try{localStorage.setItem('kth',JSON.stringify(LEAD.th))}catch(e){}}
-  if(d.lead){LEAD.n=d.lead.n||'';LEAD.vm=d.lead.vm||{};LEAD.x=d.lead.x||[];LEAD.lk=d.lead.lk||'';saveLead()}
-  if(Array.isArray(d.graded)){GRADED_RACES=d.graded;js('kgraded',GRADED_RACES);try{renderGraded()}catch(e){}}
-  HVER++;RECV++;MEMO.clear();RV.clear();clearHorseCache();
+
   fillPats();fillBets();ldList();renderRec();
   if(Array.isArray(d.dayRaces)&&d.dayRaces.length){
     DAY_RACES=d.dayRaces.map(x=>({key:x.key,gdSel:x.gdSel||'',rkSel:x.rkSel||'',badge:x.badge||'',hot:!!x.hot,race:revR(x.race),hs:x.hs.map(revH)}));
     saveDayCache();
     selectDayRace(DAY_RACES[0].key,true);
-    renderDayTabs();
   }
   return true;
 }

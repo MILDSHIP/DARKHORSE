@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.26.12';
+const APP_VER = '2026.12.26.13';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -2479,7 +2479,7 @@ function render(){const sl=($('#bz')||{}).scrollLeft||0,sy=window.scrollY,ae=doc
  const warn=RACE.okcls?'':'1勝・2勝クラス・未勝利以外のレースです(暫定ルールはこのクラス向け)。';const gsrc=$('#gd').value?'手動選択':RACE.g0?'自動検出':'未検出・既定は良(上の選択欄で指定)',sm=sireStats(null);
  try{groupSamePastRaces(hs);const kk=simKey(hs);if(!(SIMR&&SIMR._k===kk)){SIMR=calcLapPaceEval(hs,PC);SIMR._k=kk}}catch(e){}
  $('#out').innerHTML=`<h2 style="display:flex;flex-wrap:wrap;align-items:center;gap:4px">${esc(RACE.title||'出馬表')}<span id="cdbox">${postCountdownHtml()}</span></h2>
-<div class="head"><span>発走 <b>${esc(RACE.time||'?')}</b></span><span>${RACE.surf==='T'?'芝':'ダート'} <b>${RACE.dist||'?'}m</b> ${esc(RACE.turn||'')}</span><span>オッズ <b>${RACE.odds)}</b></span><span>${esc(RACE.cond)}</span><span>馬場 <b>${esc(RACE.going)}</b> <span class="sub">(${gsrc})</span></span><span>展開 <b>${(SIMR&&SIMR._k===simKey(hs))?esc(SIMR.simPace):PC.k+'ペース想定'}</b></span><span>1番人気 <b>${wo[0]?wo[0].odds:'-'}倍</b></span><span>上位3頭の支持率 <b>${(ctx.t3*100).toFixed(0)}%</b></span><span>パターン <b>${esc(WP.name)}</b></span></div>
+<div class="head"><span>発走 <b>${esc(RACE.time||'?')}</b></span><span>${RACE.surf==='T'?'芝':'ダート'} <b>${RACE.dist||'?'}m</b> ${esc(RACE.turn||'')}</span><span>オッズ <b>${RACE.odds}</b></span><span>${esc(RACE.cond)}</span><span>馬場 <b>${esc(RACE.going)}</b> <span class="sub">(${gsrc})</span></span><span>展開 <b>${(SIMR&&SIMR._k===simKey(hs))?esc(SIMR.simPace):PC.k+'ペース想定'}</b></span><span>1番人気 <b>${wo[0]?wo[0].odds:'-'}倍</b></span><span>上位3頭の支持率 <b>${(ctx.t3*100).toFixed(0)}%</b></span><span>パターン <b>${esc(WP.name)}</b></span></div>
 ${warn?`<div class="head" style="color:var(--hot)">${warn}</div>`:''}
 ${provHtml()}${cardGapHtml()}${lapMissHtml(hs)}
 ${(V8=v8Calc(hs),'')}${simPanelHtml(hs,PC)}

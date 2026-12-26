@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.27.2';
+const APP_VER = '2026.12.27.3';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -745,8 +745,8 @@ function stv(h,P,f){h.ast=0;if(!f.stab)return 0;const t=top3r(h);if(!t)return 0;
    ① runPerf: 1走ごとのパフォ値 P_i (上がり突き抜け・着差・機動力・先行負荷) / ② PeakPerf(直近4〜5走・1年以内)+7軸CondProfile(全キャリア・直近重視)
    ③ CondDelta(±0.45)で PredPerf=PeakPerf+|Peak|*CondDelta → 出走馬内で相対偏差化。グレード・人気・オッズは一切使わない */
 const PK_ON=true,PK_AXN={going:'馬場',shape:'コース形状',dist:'距離帯',pace:'レース質',rot:'ローテ',wt:'馬体重',frame:'枠順'},PK_W={going:1,shape:.8,dist:1,pace:.8,rot:.8,wt:.6,frame:.5},
- PK_CL={g良:'良馬場',g稍:'稍重',g重:'重・不良',s大:'大箱',s小:'小回り・急坂',d短:'短距離(〜1400m)',dマ:'マイル(1500〜1800m)',d長:'中長距離(1900m〜)',p前:'前傾消耗戦',p後:'後傾瞬発戦',r詰:'詰まり連戦(中2週以下)',r適:'適正間隔(中3〜9週)',r休:'休み明け初戦(中10週以上)',r叩:'叩き2〜3戦目',f内:'内枠',f中:'中枠',f外:'外枠'};
-const pkGo=g=>/^(重|不)/.test(g||'')?'g重':/^稍/.test(g||'')?'g稍':'g良',pkDist=d=>d<=1400?'d短':d<=1800?'dマ':'d長',pkFr=w=>w==null?null:w<=2?'f内':w<=6?'f中':'f外',
+ PK_CL={Tg良:'芝・良',Tg稍:'芝・稍重',Tg重:'芝・重不良',Dg良:'ダ・良',Dg稍:'ダ・稍重',Dg重:'ダ・重不良',s大:'大箱',s小:'小回り・急坂',d短:'短距離(〜1400m)',dマ:'マイル(1500〜1800m)',d長:'中長距離(1900m〜)',p前:'前傾消耗戦',p後:'後傾瞬発戦',r詰:'詰まり連戦(中2週以下)',r適:'適正間隔(中3〜9週)',r休:'休み明け初戦(中10週以上)',r叩:'叩き2〜3戦目',f内:'内枠',f中:'中枠',f外:'外枠'};
+const pkGo=(g,sf)=>(sf==='D'?'D':'T')+(/^(重|不)/.test(g||'')?'g重':/^稍/.test(g||'')?'g稍':'g良'),pkDist=d=>d<=1400?'d短':d<=1800?'dマ':'d長',pkFr=w=>w==null?null:w<=2?'f内':w<=6?'f中':'f外',
  pkShape=(v,s,d,io)=>{if(v==='東京')return's大';if(['新潟','京都','阪神'].includes(v)){const x=io||(typeof guessIO==='function'?guessIO(v,s,d,''):'')||'';return /外/.test(x)?'s大':'s小'}return's小'};
 function pkRunPerf(h,r){if(r.skip||typeof r.fin!=='number')return null;let nr=null;try{nr=normalizeHorseRunLap(h,r)}catch(e){}const rec=nr&&nr.rec,o=rinfo(r),f3=f3v(o),cn=cnArr(r)||[],n=(rmeta(r).n)||14,c4=cn.length?cn[cn.length-1]:null;
  let d=null,rF3=null;if(rec&&rec.lap&&rec.lap.length>=5&&f3!=null){const lp=rec.lap,k=lp.length;rF3=lp[k-1]+lp[k-2]+lp[k-3];d=rF3-f3}
@@ -761,13 +761,13 @@ function pkRunPerf(h,r){if(r.skip||typeof r.fin!=='number')return null;let nr=nu
 const toMs=d=>d instanceof Date?+d:+new Date(String(d||'').slice(0,10));
 const pkDd=(a,b)=>{const x=toMs(a),y=toMs(b);return(!isNaN(x)&&!isNaN(y))?(x-y)/864e5:0};
 /* 全キャリアから学習(馬×レースごとにキャッシュ) */
-function pkLearn(h){const AR=(h.runsAll||allRuns(h)||h.runs||[]).filter(r=>!r.skip&&!r.ex&&r.date&&(!RACE.date||r.date<RACE.date)),key=h.name+'|'+RECV+'|'+(RACE.date?+RACE.date:0)+'|'+AR.length;if(h._pkL&&h._pkL.key===key)return h._pkL;
+function pkLearn(h){const AR=(h.runsAll||allRuns(h)||h.runs||[]).filter(r=>!r.skip&&!r.ex&&r.date&&(!RACE.date||r.date<RACE.date)),exSig=(h.runs||[]).map(r=>r.ex?'1':'0').join(''),key=h.name+'|'+RECV+'|'+(RACE.date?+RACE.date:0)+'|'+AR.length+'|'+exSig;if(h._pkL&&h._pkL.key===key)return h._pkL;
  const runs=[];AR.forEach((r,i)=>{const p=pkRunPerf(h,r);if(p)runs.push({r,i,...p})});
  /* ローテ区分(古い→新しい順に走査) */
  let since=null;const old=AR.slice().reverse();old.forEach((r,j)=>{const prev=old[j-1],gap=prev?pkDd(r.date,prev.date):null;let c=null;if(gap!=null){if(gap>=70){c='r休';since=0}else{if(since!=null)since++;c=(since!=null&&since>=1&&since<=2)?'r叩':gap<=14?'r詰':'r適'}}r._pkRot=c});
  const lastSince=since,wi=i=>Math.pow(.86,i);
  runs.forEach(m=>{const r=m.r,o=rinfo(r),tp=String(o.tp||'').match(/(\d+)頭(\d+)番/),wk=tp?wakuOf(+tp[2],+tp[1]):null,nr=(()=>{try{return normalizeHorseRunLap(h,r)}catch(e){return null}})(),diff=nr&&nr.an&&nr.an.diff!=null?nr.an.diff:null,pace=(diff!=null&&diff<=-.5)||(m.rF3!=null&&m.rF3>=35.5)?'p前':(diff!=null&&diff>=.8)?'p後':null;
-  m.cats={going:pkGo(o.gd),shape:pkShape(r.venue,r.surf,r.dist,r.io),dist:pkDist(r.dist),pace,rot:r._pkRot||null,frame:pkFr(wk)};m.bw=parseFloat(o.bw)||null;m.w=wi(m.i)});
+  m.cats={going:pkGo(o.gd,r.surf),shape:pkShape(r.venue,r.surf,r.dist,r.io),dist:pkDist(r.dist),pace,rot:r._pkRot||null,frame:pkFr(wk)};m.bw=parseFloat(o.bw)||null;m.w=wi(m.i)});
  const W=runs.reduce((a,m)=>a+m.w,0),pbar=W?runs.reduce((a,m)=>a+m.w*m.P,0)/W:0,den=Math.max(.5,Math.abs(pbar)),prof={},profN={};
  Object.keys(PK_W).forEach(a=>{if(a==='wt')return;const g={};runs.forEach(m=>{const c=m.cats[a];if(!c)return;(g[c]=g[c]||{sw:0,s:0,n:0});g[c].sw+=m.w;g[c].s+=m.w*(m.P-pbar)/den;g[c].n++});prof[a]={};profN[a]={};Object.keys(g).forEach(c=>{const v=g[c].s/(g[c].sw+1.2);profN[a][c]=g[c].n;if(Math.abs(v)>=.05)prof[a][c]=v})});
  const seas={};[['summer',[6,7,8,9]],['winter',[12,1,2]]].forEach(([sk,ms])=>{const a=runs.filter(m=>{const d=m.r.date instanceof Date?m.r.date:new Date(m.r.date);return !isNaN(d)&&ms.includes(d.getMonth()+1)});if(a.length>=3){const sw=a.reduce((x,m)=>x+m.w,0),s=a.reduce((x,m)=>x+m.w*(m.P-pbar)/den,0);seas[sk]={n:a.length,v:s/(sw+1.2)}}});
@@ -775,7 +775,7 @@ function pkLearn(h){const AR=(h.runsAll||allRuns(h)||h.runs||[]).filter(r=>!r.sk
  const hi=runs.filter(m=>m.bw!=null).sort((a,b)=>b.P-a.P).slice(0,2),bestBw=hi.length?hi.reduce((a,m)=>a+m.bw,0)/hi.length:null;
  return(h._pkL={key,runs,pbar,den,prof,profN,seas,bestBw,lastSince,AR,n:runs.length})}
 function pkApply(hs,PC){const act=hs.filter(h=>!h.out),dayRot=h=>{const L=h._pkL,p0=L&&L.AR[0];if(!p0||!RACE.date)return null;const gap=pkDd(RACE.date,p0.date);if(gap>=70)return'r休';const s=L.lastSince;return(s!=null&&s+1>=1&&s+1<=2)?'r叩':gap<=14?'r詰':'r適'},
-  today=h=>({going:pkGo(RACE.going),shape:pkShape(RACE.venue,RACE.surf,RACE.dist,RACE.io),dist:pkDist(RACE.dist),pace:/ハイ/.test(PC&&PC.k||'')?'p前':/スロー/.test(PC&&PC.k||'')?'p後':null,rot:dayRot(h),frame:pkFr(h.noWk?null:h.wk)});
+  today=h=>({going:pkGo(RACE.going,RACE.surf),shape:pkShape(RACE.venue,RACE.surf,RACE.dist,RACE.io),dist:pkDist(RACE.dist),pace:/ハイ/.test(PC&&PC.k||'')?'p前':/スロー/.test(PC&&PC.k||'')?'p後':null,rot:dayRot(h),frame:pkFr(h.noWk?null:h.wk)});
  act.forEach(h=>{const L=pkLearn(h),tc=today(h),yr=RACE.date?+RACE.date-365*864e5:0;
   /* PeakPerf: 直近5走かつ原則1年以内の上位1〜2走の加重平均 */
   let pool=L.runs.slice(0,5).filter(m=>!yr||toMs(m.r.date)>=yr);if(!pool.length)pool=L.runs.slice(0,2);const top=pool.slice().sort((a,b)=>b.P-a.P).slice(0,2),peak=top.length?(top.length>1?top[0].P*.65+top[1].P*.35:top[0].P):null;
@@ -809,9 +809,9 @@ function pkCardHtml(h){const k=h&&h.pk;if(!k)return'';const L=k.L,fmt=x=>(x>=0?'
  const ext=h.adjT||0;return `<div style="border:1px solid #3b7dd855;border-radius:6px;padding:6px 8px;margin-bottom:8px;background:rgba(59,125,216,0.06)"><b>🧬 ピークパフォ × 条件再現性カルテ</b><div class="sub" style="margin-top:4px;line-height:1.55"><b>直近ピークパフォ</b>: ${k.peak!=null?`${k.rawPeak.toFixed(2)}（出走馬中 ${k.rank}位${k.top?'・'+nm(k.top):''}）`:'データなし'}<br><b>高パフォの再現条件</b>: ${cnd}<br><b>今回の再現性判定</b>: ${judge}<br><b>最終スコア内訳</b>: 直近ピークパフォ <b>${fmt(k.devPeak)}</b> ＋ 今回条件の再現性補正 <b>${fmt(k.cond)}</b> ＋ 当日展開・騎手・気配 <b>${fmt(ext)}</b> ＝ 総合スコア <b>${fmt(h.sc)}</b></div></div>`}
 function predict(hs,P,fast){const PKON=PK_ON&&P.f.pk!==false,f=P.f,c=RACE.cond||'',aP=P.adjP??P.adj??1,aG=P.adjG??P.adj??1,aW=P.adjW??P.adj??1;
  TL=/3勝/.test(c)?3:/2勝/.test(c)?2:/1勝/.test(c)?1:/未勝利|新馬/.test(c)?0:/オープン|OP|G[ⅠⅡⅢ]/.test(c)?3:1;
- const gdEl=$('#gd'),gNow=(gdEl&&gdEl.value)||RACE.g0||RACE.going||'良';
+ const gNow=RACE.going||RACE.g0||'良';
  RACE.going=gNow;
- if(!fast&&!EST_RUNNING&&hs.length&&hs.every(h=>h.byGoing&&h.byGoing[gNow])&&!hs.some(h=>STO.has(fk(h))||(h.runs||[]).some(r=>r.ex))){
+ if(!fast&&!EST_RUNNING&&hs.length&&hs.every(h=>h.byGoing&&h.byGoing[gNow])&&!hs.some(h=>STO.has(fk(h)))){
    const TT=P.T||.6,pdW=(f.pad?(P.pdw??.2):0);
    hs.forEach(h=>{
      const bg=h.byGoing[gNow],pd=PAD.get(fk(h))||'',apd=pd==='Good'?pdW:pd==='Bad'?-pdW:0;
@@ -828,7 +828,7 @@ function predict(hs,P,fast){const PKON=PK_ON&&P.f.pk!==false,f=P.f,c=RACE.cond||
    hs.forEach(h=>{h.fs=fstyle(h);h.sty=f.sty2?h.sl:hstyle(h)});
    return f.sty2?pace2(hs):pace(hs);
  }
- hs.forEach(h=>{fillFromCache(h);h.runsAll=allRuns(h)});
+ hs.forEach(h=>{delete h.pk;fillFromCache(h);h.runsAll=allRuns(h)});
  B2ON=!!f.bias2;buildRaceLd(hs);COURSE=f.crs?mkCourse(hs):null;LAPF=f.lp?lapFc(hs):'';LC=(f.jk&&JKON)?leadCtx():null;
  hs.forEach(h=>{h.sc=score(h,P);h.fs=fstyle(h);h.sl=h.fs.lab;h.sty=f.sty2?h.sl:hstyle(h);h.sa=h.fs.lab;h.so=h.fo=null;const ov=STO.get(fk(h));if(ov&&STL[ov]){h.so=ov;h.fo=STL[ov][1];h.sl=ov;h.fs={...h.fs,lab:ov,f:STL[ov][1]};h.sty=f.sty2?ov:STL[ov][0]}});
  const PC=f.sty2?pace2(hs):pace(hs),NA=hs.filter(h=>!h.out).length,TT=B2ON?P.T*(NA<=11?.85:NA>=15?1.1:1):P.T,kd0=kaiDay(),pk=(B2ON&&RACE.surf==='T'&&kd0!=null&&kd0<=2&&PC.k==='ミドル')?'スロー':PC.k;B2CTX=B2ON?{hs,NA}:null;LAST_PC=PC;const shinba=/新馬/.test(c),yg=NA>0&&hs.filter(x=>!x.out&&careerN(x)<=3).length>=.7*NA,att=h=>{const n=careerN(h);if(n===0||(shinba&&n===0))return 0;if(n<=3||/未勝利/.test(c)){const b=Math.max(0,Math.min(1,P.cdec??.4));return(yg&&n<=3)?Math.max(b,.75):b}return 1};
@@ -1093,7 +1093,7 @@ function allRuns(h){const hm=buildHist(),sig=HIST_SIG+'|'+(RACE.date?+RACE.date:
  const v=[...cur,...ex];h._ar={sig,n:cur.length,v};return v}
 const careerN=h=>(h.runsAll||allRuns(h)).filter(r=>!r.skip&&r.date).length;
 function crsFeat(v,sf,d,io){const c=CRS[v];if(!c)return null;if(v==='新潟'&&sf==='T'&&+d===1000)return{turn:'直',circ:0,str:1000};const g=sf==='T'?c[1]:c[2];if(!g)return null;const o=sf==='T'&&io==='外'&&g.length>=4?2:0;return{turn:c[0],circ:g[o],str:g[o+1]}}
-function horseProfile(h){const AR0=(h.runsAll||allRuns(h)),sig=HIST_SIG+'|'+(RACE.date?+RACE.date:0)+'|'+AR0.length+'|'+(h.fl||'')+'|'+(RACE.going||'');if(h._pf&&h._pf.sig===sig)return h._pf;
+function horseProfile(h){const AR0=(h.runsAll||allRuns(h)),exSig=(h.runs||[]).map(r=>r.ex?'1':'0').join(''),sig=HIST_SIG+'|'+(RACE.date?+RACE.date:0)+'|'+AR0.length+'|'+(h.fl||'')+'|'+(RACE.going||'')+'|'+exSig;if(h._pf&&h._pf.sig===sig)return h._pf;
  const AR=AR0.filter(r=>!r.skip&&r.date),asc=[...AR].sort((a,b)=>a.date-b.date),P={sig,n:AR.length,labels:[],cr:{n:0,a:[0,0,0,0]}},D=RACE.dist||0,good=r=>typeof r.fin==='number'&&(r.fin<=3||(r.mgk&&Math.abs(r.margin)<=.5)),wk=(a,b)=>Math.round((a-b)/864e5/7)-1;
  {const ssC=AR.filter(r=>r.slowStart).length;P.gateBad=false;P.slowStartRate=AR.length?ssC/AR.length:0;if(AR.length>=3&&ssC>=2&&ssC/AR.length>=.4){P.gateBad=true;P.labels.push(`出遅れ癖(過去${AR.length}走中${ssC}回出遅れ)`)}}
  const L=pkLearn(h),den=L.den||.5;
@@ -1107,9 +1107,9 @@ function horseProfile(h){const AR0=(h.runsAll||allRuns(h)),sig=HIST_SIG+'|'+(RAC
 
  // ローテーション・道悪・季節個性(すべてpkLearnのパフォ差基準に統一)
  P.goodGaps=[];for(let i=1;i<asc.length;i++){if(good(asc[i]))P.goodGaps.push(wk(asc[i].date,asc[i-1].date))}
- {const pg=L&&L.prof&&L.prof.going||{},rg0=RACE.going||'',hvy=/^(重|不)/.test(rg0),slt=/^稍/.test(rg0),
-  vH=pg.g重,vS=pg.g稍,
-  v=hvy?(vH!=null?vH:(vS!=null?vS*1.2:null)):slt?(vS!=null?vS:(vH!=null?vH*.6:null)):(vH!=null?vH:(vS!=null?vS:null));
+ {const pg=L&&L.prof&&L.prof.going||{},sf=RACE.surf==='D'?'D':'T',rg0=RACE.going||'',hvy=/^(重|不)/.test(rg0),slt=/^稍/.test(rg0),
+  vH=pg[sf+'g重'],vS=pg[sf+'g稍'],
+  v=hvy?(vH!=null?vH:(vS!=null?vS*1.2:null)):slt?vS:(vH!=null?vH:vS);
   P.wetDiff=v;
   P.wet={cls:hvy?'重・不良':slt?'稍重':(vH!=null?'重・不良':'稍重'),v};
   P.wetBadge=v==null?'':v>=.25?'道悪◎':v>=.10?'道悪○':v<=-.25?'道悪×':v<=-.10?'道悪△':''}
@@ -1976,7 +1976,7 @@ function postCountdownHtml(){
 }
 /* ===== 展開シミュレーション＆ラップ評価(グレード・人気は評価に不使用) ===== */
 let SIMR=null;const SIM_C=new Map(),SIMG=new Map();
-const SIMK=()=>RECV+'|'+simD({date:RACE&&RACE.date});
+const SIMK=()=>RECV+'|'+simD({date:RACE&&RACE.date})+'|'+(RACE&&RACE.going||'');
 const simPad=n=>String(n).padStart(2,'0');
 function simD(r){const m=String(r.ds||'').match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);if(m)return m[1]+'-'+simPad(m[2])+'-'+simPad(m[3]);const d=r.date;if(d instanceof Date&&!isNaN(d))return d.getFullYear()+'-'+simPad(d.getMonth()+1)+'-'+simPad(d.getDate());return String(d||'').slice(0,10)}
 const simJ=r=>simD(r).replace(/-/g,'/');
@@ -2109,7 +2109,7 @@ function nwSpike(h,S,scn,D,cx){cx=cx||{};const b=nwBase(h,S),pk=b.peakKey,pv=b.p
  fit=Math.max(.35,Math.min(1.50,fit));const spikeSc=pv>=.45?+(pv*fit+b.edge*.25*(fit>=1?1:.4)).toFixed(3):0;return{fit,spikeSc,notes:nt,peakKey:pk,peakVal:pv}}
 /* 巻き返し余力 recSc(📈💎) と 弱点リスク riskSc(⚠️) を分けて返す */
 function nwNoise(h,S,scn,D,cx){cx=cx||{};const o={tags:[],pts:{},recSc:0,riskSc:0,sc:0,warn:false,notes:[]},add=(k,pt,t)=>{if(o.pts[k]!=null)return;o.tags.push(k);o.pts[k]=pt;if(pt>0)o.recSc+=pt;else o.riskSc+=pt;o.sc+=pt;o.notes.push(t);if(k==='wr')o.warn=true},
- px=S.L[0]&&S.L[0].i===0?S.L[0]:null,hist=(h.runsAll||allRuns(h)||h.runs||[]).filter(r=>!r.skip),b=nwBase(h,S),keys=b.keys,going=RACE.going||'',gdNow=/^良/.test(going),wetNow=/^(重|不|稍)/.test(going)&&!/^稍$/.test('x'),heavyNow=/^(重|不)/.test(going),kd=(typeof kaiDay==='function')?kaiDay():null,turf=RACE.surf==='T',p0=(h.runs||[]).find(x=>!x.skip),f=h.fs&&h.fs.f!=null?h.fs.f:0,N=cx.N||0,wk=h.noWk?0:(h.wk||0),V=RACE.venue,
+ px=S.L[0]&&S.L[0].i===0?S.L[0]:null,hist=(h.runsAll||allRuns(h)||h.runs||[]).filter(r=>!r.skip&&!r.ex),b=nwBase(h,S),keys=b.keys,going=RACE.going||'',gdNow=/^良/.test(going),wetNow=/^(重|不|稍)/.test(going)&&!/^稍$/.test('x'),heavyNow=/^(重|不)/.test(going),kd=(typeof kaiDay==='function')?kaiDay():null,turf=RACE.surf==='T',p0=(h.runs||[]).find(x=>!x.skip&&!x.ex),f=h.fs&&h.fs.f!=null?h.fs.f:0,N=cx.N||0,wk=h.noWk?0:(h.wk||0),V=RACE.venue,
  goodR=r=>typeof r.fin==='number'&&(r.fin<=3||(r.mgk&&r.margin<=.5)),dd=(a,c)=>a&&c?(a-c)/864e5:0;let PF=null;try{PF=horseProfile(h)}catch(e){}
  /* A. 前走敗戦ノイズ → 巻き返し余力 */
  if(px){const m=nwRun(h,px),pr=px.r,lost=typeof pr.fin==='number'&&pr.fin>1&&pr.mgk,pg=String(rinfo(pr).gd||''),tp=String(rinfo(pr).tp||'').match(/(\d+)頭(\d+)番/),pw=tp?wakuOf(+tp[2],+tp[1]):null;
@@ -2141,9 +2141,15 @@ function nwNoise(h,S,scn,D,cx){cx=cx||{};const o={tags:[],pts:{},recSc:0,riskSc:
  else if(D>=1600&&!hist.some(r=>r.dist>=1600&&goodR(r))&&hist.some(r=>r.dist>=1200&&r.dist<=1400&&goodR(r))&&(keys.hp>=.5||keys.sf>=.5)&&!S.L.some(x=>{const m=nwRun(h,x);return m&&x.c4!=null&&x.c4>=5&&x.c4<=9&&m.d>=.5}))add('rDist',-.4,'1600m以上の好走歴がなく、実績は1200〜1400mの先行に偏る(マイルで中団から差す証明もない)');
  if((keys.gold>=.5||(h.fs&&h.fs.fe>=.5))&&scn==='hi')add('rEsc',-.4,'同型の逃げ・先行が複数いて単騎ハナが叶わず、競り合いで消耗するリスク');
  if((keys.jz>=.5||keys.sf>=.5||(f>=.3&&f<=.65))&&wk>=1&&wk<=2&&N>=11&&cx.rows&&[...cx.rows.values()].filter(q=>q.h.no!==h.no&&q.wk>=3&&((q.h.fs&&q.h.fs.f>=.65)||q.kind==='strongEscape'||q.kind==='strongFront')).length>=2)add('rIn',-.35,wk+'枠の最内で、外の先行馬に4角で壁を作られやすい');
+ const sfG=RACE.surf==='D'?'D':'T',sfNm=sfG==='D'?'ダ':'芝';
  if(heavyNow){
-   const L=pkLearn(h),vH=L&&L.prof&&L.prof.going&&L.prof.going['g重'],nH=(L&&L.profN&&L.profN.going&&L.profN.going['g重'])||0;
-   if(nH===0){
+   const L=pkLearn(h),vH=L&&L.prof&&L.prof.going&&L.prof.going[sfG+'g重'],nH=(L&&L.profN&&L.profN.going&&L.profN.going[sfG+'g重'])||0;
+   const vS=L&&L.prof&&L.prof.going&&L.prof.going[sfG+'g稍'],nS=(L&&L.profN&&L.profN.going&&L.profN.going[sfG+'g稍'])||0;
+   if(nH===0&&vS!=null&&vS<=-.10){
+     add('rWet',Math.max(-.45,vS*1.1),`${sfNm}重・不良は未経験だが${sfNm}稍重でパフォーマンス低下（パフォ差${pkPct(vS)}・${nS}戦）`);
+   }else if(nH===0&&vS!=null&&vS>=.10){
+     add('gd',Math.min(.45,vS*1.1),`${sfNm}重・不良は未経験だが${sfNm}稍重でパフォーマンス上昇（パフォ差${pkPct(vS)}・${nS}戦）`);
+   }else if(nH===0){
      const ws=sireWetStats(RACE.surf);
      const sv=h.sire&&ws.s.get(h.sire),dv=h.damsire&&ws.d.get(h.damsire);
      const sOk=sv&&sv.n>=15,dOk=dv&&dv.n>=15;
@@ -2151,22 +2157,22 @@ function nwNoise(h,S,scn,D,cx){cx=cx||{};const o={tags:[],pts:{},recSc:0,riskSc:
      const wRate=sRate!=null&&dRate!=null?(sRate*.7+dRate*.3):(sRate!=null?sRate:dRate);
      const pTxt=[sOk?`父${h.sire} ${Math.round(sRate*100)}%(${sv.g}/${sv.n})`:'',dOk?`母父${h.damsire} ${Math.round(dRate*100)}%(${dv.g}/${dv.n})`:''].filter(Boolean).join('・');
      if(wRate!=null&&wRate>=.32){
-       add('gd',.25,`${going}は未経験だが道悪巧者血統（${pTxt}）`);
+       add('gd',.25,`${sfNm}${going}は未経験だが道悪巧者血統（${pTxt}）`);
      }else if(wRate!=null&&wRate<=.16){
-       add('rWet',-.25,`${going}未経験＋道悪不振血統（${pTxt}）`);
+       add('rWet',-.25,`${sfNm}${going}未経験＋道悪不振血統（${pTxt}）`);
      }else{
        const isCloser=(keys.gb>=.5||keys.jz>=.5)||(f!=null&&f<=.4);
-       if(isCloser)add('rWet',keys.gb>=.5?-.25:-.15,`${going}馬場は未経験（差し・瞬発力型でキレ削ぎ懸念${pTxt?'／'+pTxt:''}）`);
+       if(isCloser)add('rWet',keys.gb>=.5?-.25:-.15,`${sfNm}${going}馬場は未経験（差し・瞬発力型でキレ削ぎ懸念${pTxt?'／'+pTxt:''}）`);
      }
    }else if(vH!=null&&vH<=-.10){
-     add('rWet',Math.max(-.45,vH*1.2),`重・不良でパフォーマンス低下（パフォ差${pkPct(vH)}・${nH}戦）`);
+     add('rWet',Math.max(-.45,vH*1.2),`${sfNm}重・不良でパフォーマンス低下（パフォ差${pkPct(vH)}・${nH}戦）`);
    }else if(vH!=null&&vH>=.10){
-     add('gd',Math.min(.45,vH*1.2),`重・不良でパフォーマンス上昇（パフォ差${pkPct(vH)}・${nH}戦）`);
+     add('gd',Math.min(.45,vH*1.2),`${sfNm}重・不良でパフォーマンス上昇（パフォ差${pkPct(vH)}・${nH}戦）`);
    }
  }else if(/^稍/.test(going)){
-   const L=pkLearn(h),vS=L&&L.prof&&L.prof.going&&L.prof.going['g稍'],nS=(L&&L.profN&&L.profN.going&&L.profN.going['g稍'])||0;
-   if(vS!=null&&vS<=-.10)add('rWet',Math.max(-.35,vS),`稍重でパフォーマンス低下（パフォ差${pkPct(vS)}・${nS}戦）`);
-   else if(vS!=null&&vS>=.10)add('gd',Math.min(.35,vS),`稍重でパフォーマンス上昇（パフォ差${pkPct(vS)}・${nS}戦）`);
+   const L=pkLearn(h),vS=L&&L.prof&&L.prof.going&&L.prof.going[sfG+'g稍'],nS=(L&&L.profN&&L.profN.going&&L.profN.going[sfG+'g稍'])||0;
+   if(vS!=null&&vS<=-.10)add('rWet',Math.max(-.35,vS),`${sfNm}稍重でパフォーマンス低下（パフォ差${pkPct(vS)}・${nS}戦）`);
+   else if(vS!=null&&vS>=.10)add('gd',Math.min(.35,vS),`${sfNm}稍重でパフォーマンス上昇（パフォ差${pkPct(vS)}・${nS}戦）`);
  }
  if(keys.mk>=.5&&!(S.l2b!=null&&S.l2b<=11.0)&&gdNow&&(V==='東京'||(['新潟','阪神','京都'].includes(V)&&RACE.io==='外'))&&scn==='calm')add('rKick',-.35,'消耗戦型のマクリで高速決着のトップスピード証明がなく、今回は良馬場の大箱・瞬発力戦');
  {const gapD=p0&&p0.date&&RACE.date?dd(RACE.date,p0.date):0,ext=p0&&D-p0.dist>=200&&px&&px.nr&&px.nr.finDrop!=null&&px.nr.finDrop>=.30;if(ext||(f<.45&&gapD>=70&&scn==='hi'))add('rExt',-.35,ext?'前走先行して終い大きく減速のうえ今回は距離延長(ガス欠リスク)':'休み明けの差し馬でハイペース想定(折り合いを欠き前傾追走のリスク)')}
@@ -2634,6 +2640,7 @@ function render(){const sl=($('#bz')||{}).scrollLeft||0,sy=window.scrollY,ae=doc
  RACE.going=$('#gd').value||RACE.g0||'良';hs.forEach(h=>{h.wk=h.wk||wakuOf(h.no,hs.length)});
  const rk0=renderKey(hs),hit=RENDER_CACHE.get(rk0);
  if(hit){V8=hit.v8;SIMR=hit.simr;try{if(hit.simg)SIMG=hit.simg}catch(e){}RADAR_BUILD=hit.radar;$('#out').innerHTML=hit.html;hit.bind();renderPost(fno,sl,sy);return}
+ SIMR=null;LAPI_C.clear();
  JKON=true;const PC=predict(hs,WP);JKON=false;const ctx=prep(hs),wo=ctx.wo,bn=new Map(hs.map(h=>[h.no,h])),wc=no=>bn.has(no)?wchip(bn.get(no)):`<span class="chip">${no}</span>`;
  const card=(bp,r)=>{const tot=r.t.length;let body='';
   if(!tot)body='<span class="skip">見送り</span>';
@@ -2665,8 +2672,10 @@ ${simPanelHtml(hs,PC)}
  sireBind(sireStats());jkBind(jkStats());{const ga=$('#stgrAuto'),gf=$('#stgrFrom'),gt=$('#stgrTo');if(ga)ga.onclick=()=>{STAT_GR=null;RENDER_CACHE.clear();render()};const onRng=e=>{let a=+gf.value,b=+gt.value;if(a>b){if(e&&e.target===gf)b=a;else a=b}STAT_GR=[a,b];RENDER_CACHE.clear();render()};if(gf)gf.onchange=onRng;if(gt)gt.onchange=onRng}{const cb=$('#cgcp');if(cb)cb.onclick=()=>copyMissNames(cardGaps())}$('#cp').onclick=()=>{const t=[RACE.title,'発走 '+RACE.time+' / オッズ '+RACE.odds+' / '+WP.name,'印: '+(hs.filter(h=>FOC.has(fk(h))).map(h=>FOC.get(fk(h))+h.no).join(' ')||'なし'),'切り: '+(hs.filter(isCut).map(h=>h.no).join(',')||'なし'),...bres.map(o=>o.bp.name+': '+(o.r.t.map(fmt).join(', ')||'見送り')),...hs.map(h=>h.no+' '+h.name+' 勝率'+(h.p*100).toFixed(1)+'% オッズ'+(h.odds||'-')+' EV'+(h.ev?h.ev.toFixed(2):'-'))].join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#cp').textContent='コピーしました',()=>{$('#msg').textContent='コピーできませんでした。'})};
  document.querySelectorAll('td input[type=number]').forEach(i=>i.onchange=()=>{const h=H.find(x=>x.no==i.dataset.no);h.odds=i.value?+i.value:null;render()});
- document.querySelectorAll('.run').forEach(el=>el.onclick=()=>{const h=H.find(x=>x.no==el.dataset.h),r=h.runs[el.dataset.r];r.ex=!r.ex;const k=rk(h,r);if(r.ex)EX.add(k);else EX.delete(k);svx();clearHorseCache([h.name]);render();if(CUR_DAY_KEY){saveDayCache();renderDayTabs()}});
- if($('#xr'))$('#xr').onclick=()=>{EX.clear();svx();H.forEach(h=>h.runs.forEach(r=>{r.ex=false}));clearHorseCache();render();if(CUR_DAY_KEY){saveDayCache();renderDayTabs()}};
+ if(window.innerWidth>768){
+   document.querySelectorAll('.run').forEach(el=>el.onclick=()=>{const h=H.find(x=>x.no==el.dataset.h),r=h.runs[el.dataset.r];r.ex=!r.ex;const k=rk(h,r);if(r.ex)EX.add(k);else EX.delete(k);svx();clearHorseCache();render();if(CUR_DAY_KEY){saveDayCache();renderDayTabs()}});
+   if($('#xr'))$('#xr').onclick=()=>{EX.clear();svx();H.forEach(h=>h.runs.forEach(r=>{r.ex=false}));clearHorseCache();render();if(CUR_DAY_KEY){saveDayCache();renderDayTabs()}};
+ }else if($('#xr')){$('#xr').style.display='none'}
  document.querySelectorAll('.fm').forEach(c=>c.onchange=()=>{const h=H.find(x=>x.no==c.dataset.no),k=fk(h);if(c.value)FOC.set(k,c.value);else FOC.delete(k);svf();render()});
  document.querySelectorAll('.cu').forEach(c=>c.onchange=()=>{const h=H.find(x=>x.no==c.dataset.no),k=fk(h);if(c.checked)CUT.add(k);else CUT.delete(k);svc();render()});
  document.querySelectorAll('.sts:not(.pds)').forEach(c=>c.onchange=()=>{const h=H.find(x=>x.no==c.dataset.no),k=fk(h);if(c.value)STO.set(k,c.value);else STO.delete(k);svsto();MEMO.clear();RECV++;render()});
@@ -3209,7 +3218,6 @@ function load(t){try{{const rk=$('#rkOv');if(rk)rk.value='';const gd=$('#gd');if
  const adn=autoDebutHorses(H,RACE);H.forEach(h=>{h._fc=false;try{fillFromCache(h)}catch(e){}});
  const mv=(RACE.title||'').match(/\d+回(\D+?)\d+日/);RACE.venue=mv?mv.at(1):'';RACE.io=RACE.io||guessIO(RACE.venue,RACE.surf,RACE.dist,(RACE.cond||'')+(RACE.title||''));
  const mg=t.match(/(?:芝|ダート)\s*(良|稍重|重|不良)/)||t.match(/馬場\S{0,3}\s*(良|稍重|重|不良)/);RACE.g0=RACE.g0||(mg?mg.at(1):'');
- if(nk&&RACE.g0)$('#gd').value=RACE.g0;
  upsertDayRace(RACE,H,nk,true);
  render();saveDayCache();renderDayTabs();
  try{const g=cardGaps();if(g.length){const nm=g.slice(0,5).map(x=>`${x.name}(${x.is.map(t=>t.replace(/\(.*$/,'')).join('・')})`).join('、');$('#msg').textContent=`馬データ不足${g.length}頭: ${nm}${g.length>5?'…他'+(g.length-5)+'頭':''}(出馬表の上の一覧から馬名をコピーできます)`}}catch(e){}
@@ -3290,7 +3298,7 @@ window.onerror=(m,u,l)=>{const e=$('#msg');if(e)e.textContent='エラー('+l+'�
   if(el)el.value=code;
   if(btn)btn.onclick=()=>{navigator.clipboard.writeText(code).then(()=>{if(msg)msg.textContent=' コピーしました！'})};
 })();
-fillPats('cur');fillEd();fillBets();renderRec();initDb().catch(()=>{}).then(()=>{try{loadDayCache()}catch(e){}});
+fillPats('cur');fillEd();fillBets();renderRec();initDb().catch(()=>{}).then(()=>{try{loadDayCache();clearHorseCache();if(H&&H.length)render()}catch(e){}});
 </script>
 <script>
 (function(){
@@ -3451,15 +3459,17 @@ function buildWeeklyPack(){
   // 4馬場状態（良・稍重・重・不良）ごとの純粋勝率・基礎スコアを事前計算してプリセット化
   const r4=x=>x==null?null:+Number(x).toFixed(4);
   const presetMap=new Map();
+  const svGd=$('#gd')?$('#gd').value:'';
+  if($('#gd'))$('#gd').value='';
   DAY_RACES.forEach(item=>{
     const act=(item.hs||[]).filter(h=>!h.out);
     if(!act.length)return;
-    RACE={...item.race};H=item.hs;
+    RACE={...item.race,g0:''};H=item.hs;
     const perHorse=new Map(act.map(h=>[h.no,{}]));
     const svPad=new Map(PAD);PAD.clear();
     ['良','稍重','重','不良'].forEach(g=>{
       RACE.going=g;
-      FV++;MEMO.clear();
+      FV++;MEMO.clear();LAPI_C.clear();SIM_C.clear();SIMR=null;
       act.forEach(h=>{delete h.byGoing;delete h._pf;delete h._pkL;delete h._hc;delete h._fc});
       JKON=true;predict(act,WP);JKON=false;
       act.forEach(h=>{
@@ -3471,9 +3481,10 @@ function buildWeeklyPack(){
       });
     });
     svPad.forEach((v,k)=>PAD.set(k,v));
-    FV++;MEMO.clear();
+    FV++;MEMO.clear();LAPI_C.clear();SIM_C.clear();SIMR=null;
     presetMap.set(item.key,perHorse);
   });
+  if($('#gd'))$('#gd').value=svGd;
 
   RACE=svR;H=svH;
   const dayList=DAY_RACES.map(x=>{
@@ -3566,7 +3577,8 @@ async function applyWeeklyPack(d){
 
   fillPats();fillBets();ldList();renderRec();
   if(Array.isArray(d.dayRaces)&&d.dayRaces.length){
-    DAY_RACES=d.dayRaces.map(x=>({key:x.key,gdSel:x.gdSel||'',rkSel:x.rkSel||'',badge:x.badge||'',hot:!!x.hot,race:revR(x.race),hs:x.hs.map(revH)}));
+    DAY_RACES=d.dayRaces.map(x=>{const hs=x.hs.map(revH);hs.forEach(h=>h.runs.forEach(r=>{if(r.ex)EX.add(rk(h,r))}));return{key:x.key,gdSel:x.gdSel||'',rkSel:x.rkSel||'',badge:x.badge||'',hot:!!x.hot,race:revR(x.race),hs}});
+    svx();
     saveDayCache();
     selectDayRace(DAY_RACES[0].key,true);
   }

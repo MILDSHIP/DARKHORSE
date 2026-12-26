@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.26.14';
+const APP_VER = '2026.12.26.15';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -603,7 +603,7 @@ function parseText(t){
   const pm=nmClean(L[ni]).pm;
   hs.push({wk:+m[1],noWk:prov,sex:((L[sxIdx]||'').match(/^(牡|牝|せん|セ)/)||[''])[0].replace('セ','せん'),damsire:((L.find(x=>/^\(母の父[：:]/.test(x))||'').match(/母の父[：:]\s*([^)）]+)/)||[])[1]||'',rec:((L.find(x=>/^\(\d+\.\d+\.\d+\.\d+\)/.test(x))||'').match(/\((\d+)\.(\d+)\.(\d+)\.(\d+)\)/)||[]).slice(1,5).join('-'),wt:wtIdx>=0?parseFloat(L[wtIdx])||null:null,sire:(L.find(x=>/^父[：:]/.test(x))||'').replace(/^父[：:]\s*/,''),bw:+((L.find(x=>/^\d{3}kg[（(]/.test(x))||'').slice(0,3))||null,age:+((L[sxIdx]||'').match(/(\d+)\//)||[])[1]||null,no,name:L[ni].slice(pm.length),odds:oi>=0?+L[oi]:null,jk:jkName,fl:fl,dam:(L.find(x=>/^母[：:]/.test(x))||'').replace(/^母[：:]\s*/,''),breeder:breederOf(L.slice(0,di>0?di:L.length)),mk:mkOf(L.slice(0,ni).join(' ')+' '+pm),stb:stbFromLine(L.slice(0,di>0?di:L.length))||stbOf(L.slice(0,di>0?di:L.length)),bwd:(()=>{const m=(L.find(x=>/^\d{3}kg[（(]/.test(x))||'').match(/^\d{3}kg[（(]\s*([+\-＋－−±]?)(\d+)/);return m?(/[-－−]/.test(m[1])?-1:1)*+m[2]:null})(),runs:runs.map(g=>parseRunL(g.flatMap(x=>x.split(/\t+|[ 　]{2,}/)).map(s=>s.trim()).filter(Boolean))).filter(Boolean).slice(0,4),out:!prov&&oi<0&&/取消|除外/.test(L.slice(0,8).join(' '))})});
  H=hs.sort((a,b)=>a.no-b.no)}
-function rinfo(r){if(!r)return{tp:'',pop:'',jk:'',wt:'',sd:'',tm:'',gd:'',bw:'',cn:'',f3:'',w:''};if(r.o)return r.o;if(!r.L)return r.o={tp:'',pop:'',jk:'',wt:'',sd:'',tm:'',gd:'',bw:'',cn:'',f3:'',w:''};const L=r.L,f=re=>L.find(x=>re.test(x))||'';
+function rinfo(r){if(!r)return{tp:'',pop:'',jk:'',wt:'',sd:'',tm:'',gd:'',bw:'',cn:'',f3:'',w:''};if(r.o){if(r.o.cn==null)r.o={tp:'',pop:'',jk:'',wt:'',sd:'',tm:'',gd:'',bw:'',cn:'',f3:'',w:'',...r.o};return r.o}if(!r.L)return r.o={tp:'',pop:'',jk:'',wt:'',sd:'',tm:'',gd:'',bw:'',cn:'',f3:'',w:''};const L=r.L,f=re=>L.find(x=>re.test(x))||'';
  const wi=L.findIndex(x=>/^\d{2}\.\dkg$/.test(x)),bi=L.findIndex(x=>/^\d{3}kg$/.test(x)),k3=L.findIndex(x=>/^[13]F\s*\d/.test(x)),tp=f(/頭/),nh=+((tp.match(/(\d+)頭/)||[])[1])||18,gi=L.findIndex(x=>/^(良|稍重|重|不良)(\/.+)?$/.test(x)),st=bi>=0?bi+1:gi>=0?(/^\d{2,3}$/.test(L[gi+1]||'')&&+L[gi+1]>nh?gi+2:gi+1):0;
  return r.o={tp,pop:/人気/.test(tp)?'':f(/番人気/),jk:wi>0?L[wi-1]:'',wt:wi>=0?L[wi].replace('kg',''):'',sd:(sdOf(L)||{}).raw||'',tm:f(/^(\d:)?\d{1,2}\.\d$/),gd:f(/^(良|稍重|重|不良)(\/.+)?$/),bw:bi>=0?L[bi]:'',cn:L.slice(st,k3>=0?k3:L.length-1).filter(x=>/^\d{1,2}$/.test(x)).join('-'),f3:k3>=0?L[k3]:'',w:k3>=0&&L[k3+1]?L[k3+1]:L[L.length-1]}}
 const wet=g=>/^(稍重|重|不良)/.test(g||''),f3v=o=>{const m=(o.f3||'').match(/(\d+\.\d)/);return m?+m[1]:null},tsec=s=>{const m=String(s||'').match(/^(?:(\d+):)?(\d+\.\d)$/);return m?(m[1]?+m[1]*60:0)+ +m[2]:null};
@@ -757,7 +757,8 @@ function pkRunPerf(h,r){if(r.skip||typeof r.fin!=='number')return null;let nr=nu
  if(c4!=null&&c4<=4&&!(diff!=null&&diff>=1.0)&&(d>=0||(diff!=null&&diff<=-.5)))P+=(d>=0?.15:.10)+(diff!=null&&diff<=-.5?.10:0);  /* 先行負荷: スロー前残りは加点しない */
  const fd=nr&&nr.hasLap&&nr.finDrop!=null?nr.finDrop:null,endu=Math.max(0,Math.min(1,.5-(fd!=null?fd*.8:0)+(c4!=null&&c4<=4?.15:0)+(diff!=null&&diff<=-.5?.15:0)+(d>=0?.1:0)));
  return{P,d,mob,endu,c4,diff,rF3,f3,fin:r.fin,mg}}
-const pkDd=(a,b)=>a&&b?(a-b)/864e5:0;
+const toMs=d=>d instanceof Date?+d:+new Date(String(d||'').slice(0,10));
+const pkDd=(a,b)=>{const x=toMs(a),y=toMs(b);return(!isNaN(x)&&!isNaN(y))?(x-y)/864e5:0};
 /* 全キャリアから学習(馬×レースごとにキャッシュ) */
 function pkLearn(h){const AR=(h.runsAll||allRuns(h)||h.runs||[]).filter(r=>!r.skip&&!r.ex&&r.date&&(!RACE.date||r.date<RACE.date)),key=h.name+'|'+RECV+'|'+(RACE.date?+RACE.date:0)+'|'+AR.length;if(h._pkL&&h._pkL.key===key)return h._pkL;
  const runs=[];AR.forEach((r,i)=>{const p=pkRunPerf(h,r);if(p)runs.push({r,i,...p})});
@@ -768,7 +769,7 @@ function pkLearn(h){const AR=(h.runsAll||allRuns(h)||h.runs||[]).filter(r=>!r.sk
   m.cats={going:pkGo(o.gd),shape:pkShape(r.venue,r.surf,r.dist,r.io),dist:pkDist(r.dist),pace,rot:r._pkRot||null,frame:pkFr(wk)};m.bw=parseFloat(o.bw)||null;m.w=wi(m.i)});
  const W=runs.reduce((a,m)=>a+m.w,0),pbar=W?runs.reduce((a,m)=>a+m.w*m.P,0)/W:0,den=Math.max(.5,Math.abs(pbar)),prof={},profN={};
  Object.keys(PK_W).forEach(a=>{if(a==='wt')return;const g={};runs.forEach(m=>{const c=m.cats[a];if(!c)return;(g[c]=g[c]||{sw:0,s:0,n:0});g[c].sw+=m.w;g[c].s+=m.w*(m.P-pbar)/den;g[c].n++});prof[a]={};profN[a]={};Object.keys(g).forEach(c=>{const v=g[c].s/(g[c].sw+1.2);profN[a][c]=g[c].n;if(Math.abs(v)>=.05)prof[a][c]=v})});
- const seas={};[['summer',[6,7,8,9]],['winter',[12,1,2]]].forEach(([sk,ms])=>{const a=runs.filter(m=>ms.includes(m.r.date.getMonth()+1));if(a.length>=3){const sw=a.reduce((x,m)=>x+m.w,0),s=a.reduce((x,m)=>x+m.w*(m.P-pbar)/den,0);seas[sk]={n:a.length,v:s/(sw+1.2)}}});
+ const seas={};[['summer',[6,7,8,9]],['winter',[12,1,2]]].forEach(([sk,ms])=>{const a=runs.filter(m=>{const d=m.r.date instanceof Date?m.r.date:new Date(m.r.date);return !isNaN(d)&&ms.includes(d.getMonth()+1)});if(a.length>=3){const sw=a.reduce((x,m)=>x+m.w,0),s=a.reduce((x,m)=>x+m.w*(m.P-pbar)/den,0);seas[sk]={n:a.length,v:s/(sw+1.2)}}});
  /* 馬体重: 高パフォ走のベスト帯(平均±4kg) */
  const hi=runs.filter(m=>m.bw!=null).sort((a,b)=>b.P-a.P).slice(0,2),bestBw=hi.length?hi.reduce((a,m)=>a+m.bw,0)/hi.length:null;
  return(h._pkL={key,runs,pbar,den,prof,profN,seas,bestBw,lastSince,AR,n:runs.length})}
@@ -776,7 +777,7 @@ function pkApply(hs,PC){const act=hs.filter(h=>!h.out),dayRot=h=>{const L=h._pkL
   today=h=>({going:pkGo(RACE.going),shape:pkShape(RACE.venue,RACE.surf,RACE.dist,RACE.io),dist:pkDist(RACE.dist),pace:/ハイ/.test(PC&&PC.k||'')?'p前':/スロー/.test(PC&&PC.k||'')?'p後':null,rot:dayRot(h),frame:pkFr(h.noWk?null:h.wk)});
  act.forEach(h=>{const L=pkLearn(h),tc=today(h),yr=RACE.date?+RACE.date-365*864e5:0;
   /* PeakPerf: 直近5走かつ原則1年以内の上位1〜2走の加重平均 */
-  let pool=L.runs.slice(0,5).filter(m=>!yr||+m.r.date>=yr);if(!pool.length)pool=L.runs.slice(0,2);const top=pool.slice().sort((a,b)=>b.P-a.P).slice(0,2),peak=top.length?(top.length>1?top[0].P*.65+top[1].P*.35:top[0].P):null;
+  let pool=L.runs.slice(0,5).filter(m=>!yr||toMs(m.r.date)>=yr);if(!pool.length)pool=L.runs.slice(0,2);const top=pool.slice().sort((a,b)=>b.P-a.P).slice(0,2),peak=top.length?(top.length>1?top[0].P*.65+top[1].P*.35:top[0].P):null;
   /* CondDelta: 7軸合算(±0.45) */
   const items=[];let dl=0;Object.keys(PK_W).forEach(a=>{let s=0;if(a==='wt'){if(L.bestBw!=null&&h.bw){const df=h.bw-L.bestBw,ad=Math.abs(df),young=(h.age!=null&&(h.age<=3||(h.age===4&&RACE.date&&RACE.date.getMonth()<=4)));s=ad<=4?.10:(df>0&&young)?.04:-Math.min(.2,(ad-4)/20*.2);items.push({a,c:'wt',s,txt:ad<=4?'好走体重帯':df>0&&young?'成長期の増量':'好走体重帯から'+(df>0?'+':'')+df.toFixed(0)+'kg'})}}
    else{const c=tc[a];if(c&&L.prof[a]&&L.prof[a][c]!=null){s=L.prof[a][c];items.push({a,c,s,txt:PK_CL[c]})}}dl+=PK_W[a]*s});

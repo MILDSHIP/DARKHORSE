@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.26.20';
+const APP_VER = '2026.12.27.1';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -809,6 +809,24 @@ function pkCardHtml(h){const k=h&&h.pk;if(!k)return'';const L=k.L,fmt=x=>(x>=0?'
  const ext=h.adjT||0;return `<div style="border:1px solid #3b7dd855;border-radius:6px;padding:6px 8px;margin-bottom:8px;background:rgba(59,125,216,0.06)"><b>🧬 ピークパフォ × 条件再現性カルテ</b><div class="sub" style="margin-top:4px;line-height:1.55"><b>直近ピークパフォ</b>: ${k.peak!=null?`${k.rawPeak.toFixed(2)}（出走馬中 ${k.rank}位${k.top?'・'+nm(k.top):''}）`:'データなし'}<br><b>高パフォの再現条件</b>: ${cnd}<br><b>今回の再現性判定</b>: ${judge}<br><b>最終スコア内訳</b>: 直近ピークパフォ <b>${fmt(k.devPeak)}</b> ＋ 今回条件の再現性補正 <b>${fmt(k.cond)}</b> ＋ 当日展開・騎手・気配 <b>${fmt(ext)}</b> ＝ 総合スコア <b>${fmt(h.sc)}</b></div></div>`}
 function predict(hs,P,fast){const PKON=PK_ON&&P.f.pk!==false,f=P.f,c=RACE.cond||'',aP=P.adjP??P.adj??1,aG=P.adjG??P.adj??1,aW=P.adjW??P.adj??1;
  TL=/3勝/.test(c)?3:/2勝/.test(c)?2:/1勝/.test(c)?1:/未勝利|新馬/.test(c)?0:/オープン|OP|G[ⅠⅡⅢ]/.test(c)?3:1;
+ const gNow=RACE.going||'良';
+ if(!fast&&!EST_RUNNING&&hs.length&&hs.every(h=>h.byGoing&&h.byGoing[gNow])&&!hs.some(h=>STO.has(fk(h))||(h.runs||[]).some(r=>r.ex))){
+   const TT=P.T||.6,pdW=(f.pad?(P.pdw??.2):0);
+   hs.forEach(h=>{
+     const bg=h.byGoing[gNow],pd=PAD.get(fk(h))||'',apd=pd==='Good'?pdW:pd==='Bad'?-pdW:0;
+     h.sc=bg.sc+apd;h.pp=bg.pp;h.sl=bg.sl||'';h.sa=bg.sl||'';h.sty=bg.sty||'';
+     h.lyBase=bg.lyBase||0;h.lyEnv=bg.lyEnv||0;h.lyTrig=bg.lyTrig||0;h.lyPad=apd;h.apd=apd;
+     h.trR=bg.trR||[];h.chgR=bg.chgR||[];h.recR=bg.recR||[];h.qR=bg.qR||[];h.wR=bg.wR||[];
+   });
+   const mx=Math.max(...hs.map(h=>h.sc));let z=0;
+   hs.forEach(h=>{h.e=Math.exp((h.sc-mx)/TT);z+=h.e});
+   hs.forEach(h=>{h.p=h.e/z;h.pm0=h.p});
+   if(P.mbl>0&&!P.mkt){const q=hs.map(h=>h.odds?.8/h.odds:0),sm=q.reduce((a,b)=>a+b,0);if(sm>0){const m=Math.min(1,P.mbl);hs.forEach((h,i)=>{h.p=(1-m)*h.p+m*(q[i]/sm)})}}
+   {const w=hs.map(h=>h.p*Math.exp(-((h.lyTrig||0)+(h.apd||0))/TT)),z2=w.reduce((a,b)=>a+b,0)||1;hs.forEach((h,i)=>{h.pBase=w[i]/z2})}
+   harville(hs);
+   hs.forEach(h=>{h.fs=fstyle(h);h.sty=f.sty2?h.sl:hstyle(h)});
+   return f.sty2?pace2(hs):pace(hs);
+ }
  hs.forEach(h=>{fillFromCache(h);h.runsAll=allRuns(h)});
  B2ON=!!f.bias2;buildRaceLd(hs);COURSE=f.crs?mkCourse(hs):null;LAPF=f.lp?lapFc(hs):'';LC=(f.jk&&JKON)?leadCtx():null;
  hs.forEach(h=>{h.sc=score(h,P);h.fs=fstyle(h);h.sl=h.fs.lab;h.sty=f.sty2?h.sl:hstyle(h);h.sa=h.fs.lab;h.so=h.fo=null;const ov=STO.get(fk(h));if(ov&&STL[ov]){h.so=ov;h.fo=STL[ov][1];h.sl=ov;h.fs={...h.fs,lab:ov,f:STL[ov][1]};h.sty=f.sty2?ov:STL[ov][0]}});
@@ -3346,7 +3364,7 @@ function buildWeeklyPack(){
     (item.hs||[]).forEach(h=>{
       if(!h.name)return;
       hNames.add(h.name);
-      allRuns(h).forEach(run=>{
+      allRuns(h).slice(0,6).forEach(run=>{
         if(!run||!run.venue||!run.dist)return;
         const dStr=locISO(run.date);
         if(dStr)runKeys.add(dStr+'|'+run.venue+'|'+run.surf+'|'+run.dist);
@@ -3354,11 +3372,12 @@ function buildWeeklyPack(){
     });
   });
   const slimO=o=>{if(!o)return{};const r={};for(const k of ['tp','gd','bw','cn','tm','f3','wt','jk','pop'])if(o[k])r[k]=o[k];return r};
+  const compactRun=r=>{const x={date:r.ds?dsISO(r.ds):String(r.date).slice(0,10),fin:r.fin,margin:r.margin,surf:r.surf,dist:r.dist,venue:r.venue,o:slimO(r.o)};if(r.mgk)x.mgk=1;if(r.rk!=null)x.rk=r.rk;if(r.a3)x.a3=1;if(r.ct)x.ct=r.ct;if(r.cls)x.cls=r.cls;if(r.local)x.local=1;if(r.skip)x.skip=1;if(r.ex)x.ex=1;if(r.ds)x.ds=r.ds;if(r.b)x.b=1;if(r.slowStart)x.slowStart=1;if(r.slowReact)x.slowReact=1;if(r.trackCourse)x.trackCourse=r.trackCourse;return x};
   const horses={};
   hNames.forEach(nm=>{
     if(!HORSE_MAP.has(nm))return;
     const c=HORSE_MAP.get(nm);
-    horses[nm]={...c,all_runs:(c.all_runs||[]).map(r=>{const x={...r,o:slimO(r.o)};delete x.L;return x})};
+    horses[nm]={name:c.name,sire:c.sire||'',dam:c.dam||'',damsire:c.damsire||'',breeder:c.breeder||'',stb:c.stb||'',sex:c.sex||'',rec:c.rec||'',birth_year:c.birth_year||null,all_runs:(c.all_runs||[]).slice(0,8).map(compactRun)};
   });
   const targetCrs=new Set(DAY_RACES.map(it=>it.race.venue+'|'+it.race.surf+'|'+it.race.dist));
   const relRecs=[],crsLapCnt=new Map();
@@ -3368,7 +3387,7 @@ function buildWeeklyPack(){
     const ck=q.venue+'|'+q.surf+'|'+q.dist;
     const k=dStr+'|'+ck;
     const isRunRec=runKeys.has(k)||(rec.horses||[]).some(h=>hNames.has(h.name));
-    const isTargetCrs=!isRunRec&&rec.lap&&targetCrs.has(ck)&&(crsLapCnt.get(ck)||0)<35;
+    const isTargetCrs=!isRunRec&&rec.lap&&targetCrs.has(ck)&&(crsLapCnt.get(ck)||0)<20;
     if(isRunRec||isTargetCrs){
       if(isTargetCrs)crsLapCnt.set(ck,(crsLapCnt.get(ck)||0)+1);
       relRecs.push({id:rec.id,title:rec.title,race:rec.race,res:isRunRec?rec.res:null,lap:rec.lap,corners:isRunRec?rec.corners:null,horses:isRunRec?(rec.horses||[]).map(h=>({no:h.no,name:h.name,odds:h.odds,wt:h.wt,jk:h.jk,out:h.out,runs:[]})):[]});
@@ -3376,7 +3395,6 @@ function buildWeeklyPack(){
   });
   const svR=RACE,svH=H;
   const crsCache={sr:{},jk:{},db:{},tr:{},wet:{}};
-  const serMap=mp=>mp?[...mp.entries()]:[];
   {
     const sSet=new Set(),dSet=new Set();
     DAY_RACES.forEach(it=>(it.hs||[]).forEach(h=>{if(h.sire)sSet.add(h.sire);if(h.damsire)dSet.add(h.damsire)}));
@@ -3428,16 +3446,51 @@ function buildWeeklyPack(){
       }
     });
   });
+
+  // 4馬場状態（良・稍重・重・不良）ごとの純粋勝率・基礎スコアを事前計算してプリセット化
+  const r4=x=>x==null?null:+Number(x).toFixed(4);
+  const presetMap=new Map();
+  DAY_RACES.forEach(item=>{
+    const act=(item.hs||[]).filter(h=>!h.out);
+    if(!act.length)return;
+    RACE={...item.race};H=item.hs;
+    const perHorse=new Map(act.map(h=>[h.no,{}]));
+    ['良','稍重','重','不良'].forEach(g=>{
+      RACE.going=g;
+      act.forEach(h=>{delete h.byGoing;delete h._pf;delete h._pkL});
+      JKON=true;predict(act,WP);JKON=false;
+      act.forEach(h=>{
+        perHorse.get(h.no)[g]={
+          pm0:r4(h.pm0),pp:r4(h.pp),sc:r4(h.sc),sl:h.sl||'',sty:h.sty||'',
+          lyBase:r4(h.lyBase),lyEnv:r4(h.lyEnv),lyTrig:r4(h.lyTrig),
+          trR:h.trR||[],chgR:h.chgR||[],recR:h.recR||[],qR:h.qR||[],wR:h.wR||[]
+        };
+      });
+    });
+    presetMap.set(item.key,perHorse);
+  });
+
   RACE=svR;H=svH;
-  const dayList=DAY_RACES.map(x=>({
-    key:x.key,gdSel:x.gdSel||'',rkSel:x.rkSel||'',badge:x.badge||'',hot:!!x.hot,
-    race:{...x.race,date:(x.race.date instanceof Date?x.race.date:new Date(x.race.date||Date.now())).toISOString()},
-    hs:x.hs.map(h=>{const o={...h};delete o.runsAll;delete o._ar;delete o._pf;delete o._pkL;delete o._hc;delete o._fc;o.runs=(h.runs||[]).map(slimRun);return o})
-  }));
+  const dayList=DAY_RACES.map(x=>{
+    const pm=presetMap.get(x.key);
+    return{
+      key:x.key,gdSel:x.gdSel||'',rkSel:x.rkSel||'',badge:x.badge||'',hot:!!x.hot,
+      race:{...x.race,date:(x.race.date instanceof Date?x.race.date:new Date(x.race.date||Date.now())).toISOString()},
+      hs:x.hs.map(h=>{
+        const o={no:h.no,wk:h.wk,name:h.name,sex:h.sex,age:h.age,wt:h.wt,jk:h.jk,odds:h.odds,pop:h.pop,bw:h.bw,bwd:h.bwd,sire:h.sire,dam:h.dam,damsire:h.damsire,breeder:h.breeder,stb:h.stb,rec:h.rec,fl:h.fl,mk:h.mk,out:!!h.out,noWk:!!h.noWk};
+        if(pm&&pm.has(h.no))o.byGoing=pm.get(h.no);
+        o.runs=(h.runs||[]).slice(0,4).map(compactRun);
+        return o;
+      })
+    };
+  });
+  const dKeys=new Set(DAY_RACES.map(x=>x.key.split('|')[0]));
+  const inWeek=k=>dKeys.has(String(k).split('|')[0]);
   return{
     v:4,kind:'weekly-pack',at:new Date().toISOString(),
     dayRaces:dayList,horses,rec:relRecs,crsCache,
     graded:GRADED_RACES,pat:jg('kpat',[]),bet:BETS,th:LEAD.th,
+    marks:{foc:[...FOC].filter(([k])=>inWeek(k)),pad:[...PAD].filter(([k])=>inWeek(k)),sto:[...STO].filter(([k])=>inWeek(k)),cut:[...CUT].filter(k=>inWeek(k))},
     lead:{n:LEAD.n,vm:LEAD.vm,x:LEAD.x,lk:LEAD.lk||''},
     set:{fp:LEAD.fp,exm:LEAD.exm,min:LEAD.min,exd:LEAD.exd,axk:LEAD.axk,axp:LEAD.axp}
   };
@@ -3475,6 +3528,14 @@ async function applyWeeklyPack(d){
   if(d.th){LEAD.th={...TH0,...d.th,ver:26};try{localStorage.setItem('kth',JSON.stringify(LEAD.th))}catch(e){}}
   if(d.lead){LEAD.n=d.lead.n||'';LEAD.vm=d.lead.vm||{};LEAD.x=d.lead.x||[];LEAD.lk=d.lead.lk||'';saveLead()}
   if(Array.isArray(d.graded)){GRADED_RACES=d.graded;js('kgraded',GRADED_RACES);try{renderGraded()}catch(e){}}
+  if(d.marks){
+    (d.marks.foc||[]).forEach(([k,v])=>FOC.set(k,v));svf();
+    (d.marks.pad||[]).forEach(([k,v])=>PAD.set(k,v));svpad();
+    (d.marks.sto||[]).forEach(([k,v])=>STO.set(k,v));svsto();
+    (d.marks.cut||[]).forEach(k=>CUT.add(k));svc();
+  }
+
+  // 先にバージョンを更新してからキャッシュを流し込む（消去防止）
 
   // 先にバージョンを更新してからキャッシュを流し込む（消去防止）
   HVER++;RECV++;MEMO.clear();RV.clear();clearHorseCache();

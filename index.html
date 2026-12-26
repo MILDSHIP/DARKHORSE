@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.27.1';
+const APP_VER = '2026.12.27.2';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -809,7 +809,8 @@ function pkCardHtml(h){const k=h&&h.pk;if(!k)return'';const L=k.L,fmt=x=>(x>=0?'
  const ext=h.adjT||0;return `<div style="border:1px solid #3b7dd855;border-radius:6px;padding:6px 8px;margin-bottom:8px;background:rgba(59,125,216,0.06)"><b>🧬 ピークパフォ × 条件再現性カルテ</b><div class="sub" style="margin-top:4px;line-height:1.55"><b>直近ピークパフォ</b>: ${k.peak!=null?`${k.rawPeak.toFixed(2)}（出走馬中 ${k.rank}位${k.top?'・'+nm(k.top):''}）`:'データなし'}<br><b>高パフォの再現条件</b>: ${cnd}<br><b>今回の再現性判定</b>: ${judge}<br><b>最終スコア内訳</b>: 直近ピークパフォ <b>${fmt(k.devPeak)}</b> ＋ 今回条件の再現性補正 <b>${fmt(k.cond)}</b> ＋ 当日展開・騎手・気配 <b>${fmt(ext)}</b> ＝ 総合スコア <b>${fmt(h.sc)}</b></div></div>`}
 function predict(hs,P,fast){const PKON=PK_ON&&P.f.pk!==false,f=P.f,c=RACE.cond||'',aP=P.adjP??P.adj??1,aG=P.adjG??P.adj??1,aW=P.adjW??P.adj??1;
  TL=/3勝/.test(c)?3:/2勝/.test(c)?2:/1勝/.test(c)?1:/未勝利|新馬/.test(c)?0:/オープン|OP|G[ⅠⅡⅢ]/.test(c)?3:1;
- const gNow=RACE.going||'良';
+ const gdEl=$('#gd'),gNow=(gdEl&&gdEl.value)||RACE.g0||RACE.going||'良';
+ RACE.going=gNow;
  if(!fast&&!EST_RUNNING&&hs.length&&hs.every(h=>h.byGoing&&h.byGoing[gNow])&&!hs.some(h=>STO.has(fk(h))||(h.runs||[]).some(r=>r.ex))){
    const TT=P.T||.6,pdW=(f.pad?(P.pdw??.2):0);
    hs.forEach(h=>{
@@ -3455,9 +3456,11 @@ function buildWeeklyPack(){
     if(!act.length)return;
     RACE={...item.race};H=item.hs;
     const perHorse=new Map(act.map(h=>[h.no,{}]));
+    const svPad=new Map(PAD);PAD.clear();
     ['良','稍重','重','不良'].forEach(g=>{
       RACE.going=g;
-      act.forEach(h=>{delete h.byGoing;delete h._pf;delete h._pkL});
+      FV++;MEMO.clear();
+      act.forEach(h=>{delete h.byGoing;delete h._pf;delete h._pkL;delete h._hc;delete h._fc});
       JKON=true;predict(act,WP);JKON=false;
       act.forEach(h=>{
         perHorse.get(h.no)[g]={
@@ -3467,6 +3470,8 @@ function buildWeeklyPack(){
         };
       });
     });
+    svPad.forEach((v,k)=>PAD.set(k,v));
+    FV++;MEMO.clear();
     presetMap.set(item.key,perHorse);
   });
 

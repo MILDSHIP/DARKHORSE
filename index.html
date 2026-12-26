@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.26.10';
+const APP_VER = '2026.12.26.11';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -3347,7 +3347,6 @@ const ghCfg=()=>jg('kgh_cfg',{user:'',repo:'',branch:'main',file:'weekly-pack.js
 function saveGhCfg(cfg){
   let ok=js('kgh_cfg',cfg);
   if(!ok){
-    // 容量不足なら古いキャッシュを消して再保存
     ['kday_cache','khorses','kpack_aux'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
     ok=js('kgh_cfg',cfg);
   }
@@ -3371,13 +3370,15 @@ function initGhSync(){
   ['ghUser','ghRepo','ghBranch','ghFile','ghToken','ghAuto'].forEach(id=>{const el=$('#'+id);if(el)el.oninput=el.onchange=()=>{dirty=true}});
   const fillForm=c=>{if(!c||dirty)return;if($('#ghUser')){$('#ghUser').value=c.user||'';$('#ghRepo').value=c.repo||'';$('#ghBranch').value=c.branch||'main';$('#ghFile').value=c.file||'weekly-pack.json';$('#ghToken').value=c.token||'';$('#ghAuto').checked=c.auto!==false}};
   fillForm(ghCfg());
-  const readForm=()=>({...ghCfg(),user:($('#ghUser')?.value||'').trim(),repo:($('#ghRepo')?.value||'').trim(),branch:($('#ghBranch')?.value||'').trim()||'main',file:($('#ghFile')?.value||'').trim()||'weekly-pack.json',token:($('#ghToken')?.value||'').trim(),auto:$('#ghAuto')?$('#ghAuto').checked:true});
+  const val=id=>{const el=$('#'+id);return el?el.value.trim():''};
+  const readForm=()=>({...ghCfg(),user:val('ghUser'),repo:val('ghRepo'),branch:val('ghBranch')||'main',file:val('ghFile')||'weekly-pack.json',token:val('ghToken'),auto:$('#ghAuto')?$('#ghAuto').checked:true});
   const sync=async(force)=>{
     const cfg=force?readForm():await loadGhCfgBackup(),st=$('#ghStatus');
     if(!cfg.user||!cfg.repo||!cfg.token){if(force&&st)st.textContent='⚠ ユーザー名・リポジトリ名・トークンを入力してください';return}
     if(st)st.textContent='同期確認中...';
     try{
-      const url='https://'+['api','github.com'].join('.')+'/repos/'+encodeURIComponent(cfg.user)+'/'+encodeURIComponent(cfg.repo)+'/contents/'+encodeURIComponent(cfg.file||'weekly-pack.json')+'?ref='+encodeURIComponent(cfg.branch||'main')+'&t='+Date.now();
+      const ep='https://'+['api','github.com'].join('.')+'/repos/';
+      const url=ep+encodeURIComponent(cfg.user)+'/'+encodeURIComponent(cfg.repo)+'/contents/'+encodeURIComponent(cfg.file||'weekly-pack.json')+'?ref='+encodeURIComponent(cfg.branch||'main')+'&t='+Date.now();
       const res=await fetch(url,{headers:{'Authorization':'Bearer '+cfg.token,'Accept':'application/vnd.github.raw+json'}});
       if(!res.ok)throw new Error('HTTP '+res.status+(res.status===401?'(トークン無効)':res.status===404?'(リポジトリ/ファイル名違い)':''));
       const data=await res.json();

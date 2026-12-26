@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#16221c">
 <title>DARKHORSE x HUNTER</title>
 <script>
-const APP_VER = '2026.12.26.13';
+const APP_VER = '2026.12.26.14';
 (function(){
   const svg = `<svg xmlns="http://w3.org" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#16221c"/><rect x="18" y="18" width="476" height="476" rx="96" fill="none" stroke="#d4af37" stroke-width="8" stroke-opacity="0.45"/><path d="M168 416h184l-14-44H182l-14 44zm22-56h140c-6-42-22-72-18-104 4-30 34-44 48-70 8-15 6-34-4-48l16-38-42 16c-18-10-42-14-66-10l-24-28-14 36c-34 16-62 52-68 96-5 36 8 72 24 98 10 16 10 34 6 52z" fill="#0b110e" stroke="#d4af37" stroke-width="14" stroke-linejoin="round"/><circle cx="292" cy="162" r="9" fill="#d4af37"/></svg>`;
   const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -119,9 +119,8 @@ td input[type=number]{width:70px;text-align:right;padding:3px}td input.fc{width:
 .ut td:nth-child(2),.ut th:nth-child(2){position:sticky;left:76px;z-index:2;background:var(--card);min-width:152px;max-width:165px;text-align:left;white-space:normal;box-shadow:2px 0 4px rgba(0,0,0,.06)}
 .ut th:nth-child(1),.ut th:nth-child(2){z-index:5}
 .ut td:nth-child(3){text-align:left;white-space:normal;min-width:84px;max-width:96px;font-size:11.5px}
-.ut td:nth-child(4) input[type=number]{width:56px;padding:2px 3px;font-size:12px}
-.ut td:nth-child(5){min-width:68px}
-.ut td:nth-child(6),.ut td:nth-child(7){min-width:44px;padding:4px 3px}
+.ut td:nth-child(4){min-width:86px}
+.ut td:nth-child(5),.ut td:nth-child(6){min-width:44px;padding:4px 3px}
 @media(max-width:768px){
   .ut td:nth-child(1),.ut th:nth-child(1){min-width:56px;max-width:56px;padding:4px 2px}
   .ut td:nth-child(2),.ut th:nth-child(2){left:56px;min-width:124px;max-width:124px;padding:4px 5px}
@@ -505,8 +504,8 @@ PD.dsrw='母父の好走乖離(父と同じ基準で集計)を、評価値に足
 let WP=clone(BUILT[0]);
 const SRC={p:'勝率上位',ev:'期待値上位',evok:'期待値超え上位',pop:'人気上位',pop2:'人気2位以降(1番人気を除く)',pop3:'人気3位以降(上位2頭を除く)',rnd:'ランダム(比較の基準用・レースごとに固定)',foc:'印のついた馬すべて',mkA:'◎の馬',mkB:'〇の馬',mkC:'▲の馬',mkD:'△の馬'};
 const MK={mkA:'◎',mkB:'〇',mkC:'▲',mkD:'△'},isMkS=s=>s==='foc'||!!MK[s];
-const KL={win:'単勝',place:'複勝',quin:'馬連',wide:'ワイド',trio:'三連複',tri:'三連単'};
-const BTL=['wide','trio','quin','tri','win','place'];
+const KL={win:'単勝',place:'複勝',quin:'馬連',exa:'馬単',wide:'ワイド',trio:'三連複',tri:'三連単'};
+const BTL=['wide','trio','quin','exa','tri','win','place'];
 const DEFB=[
 {id:'b1',name:'勝率上位4頭 ワイドBOX',bts:['wide'],mode:'box',a:[{s:'p',n:4}],b:[],sp:0,sb:0,g:{}},
 {id:'b2',name:'人気上位4頭 ワイドBOX',bts:['wide'],mode:'box',a:[{s:'pop',n:4}],b:[],sp:0,sb:0,g:{}},
@@ -842,6 +841,7 @@ function tixOf(bt,A,P,mode){
  if(bt==='win'||bt==='place')return[...new Set(A)].map(String);
  if(mode==='box'){if(bt==='tri')return perm(A,3).map(c=>c.join('→'));return combos(A,bt==='trio'?3:2).map(key2)}
  if(bt==='quin'||bt==='wide'){const s=new Set();A.forEach((a,i)=>{P.forEach(p=>s.add(key2([a,p])));A.slice(i+1).forEach(b=>s.add(key2([a,b])))});return[...s]}
+ if(bt==='exa'){if(mode==='box')return perm(A,2).map(c=>c.join('→'));const s=[];A.forEach(a=>P.forEach(p=>{if(a!==p)s.push(a+'→'+p)}));return s}
  if(bt==='trio'){const need=Math.min(A.length,2);return combos([...A,...P],3).filter(c=>c.filter(x=>A.includes(x)).length>=need).map(key2)}
  if(bt==='tri'){const s=[];A.forEach(a=>perm(P,2).forEach(c=>s.push([a,...c].join('→'))));return s}
  return[]}
@@ -1048,7 +1048,7 @@ function trendHtml(hs){const TS=trendStats();if(!TS)return'';const head='<h2>�
 <div style="margin-top:6px"><b>人気馬(1〜3人気)の凡走注意パターン 上位</b><span class="sub"> 母集団${TS.fvP}頭</span>${tg(TS.favBad)}</div>
 <div style="margin-top:6px"><b>今回のトレンド合致馬</b>${ms.length?ms.map(x=>`<div>・${x.h.no} ${esc(x.h.name)} <span class="sub">[${x.m.labels.map(esc).join('・')}] ${x.m.n}項目</span></div>`).join(''):'<div class="sub">・2項目以上合致した馬はいません</div>'}</div></div>`}
 function dbStats(){const R0=RACE;if(!R0.venue||!R0.surf||!R0.dist)return null;
- sireStats();if(DB_SIG!==SR_SIG){DB_SIG=SR_SIG;DB_CACHE.clear()}
+ const sig=RECV+':'+RECS.length;if(DB_SIG!==sig){DB_SIG=sig;DB_CACHE.clear()}
  const gc=g=>g==='良'?'良':'道悪',ioOf=r=>r.io||guessIO(r.venue,r.surf,r.dist,(r.cond||'')+(r.title||'')),r0io=ioOf(R0),ck=[R0.venue,R0.surf,R0.dist,r0io,R0.going,EST_RUNNING?'':R0.title].join('|');
  if(DB_CACHE.has(ck))return DB_CACHE.get(ck);
  const sf=R0.surf==='T'?'芝':'ダ',base=R0.venue+' '+sf+R0.dist+(r0io||''),same=SR_IDX.get(R0.venue+'|'+R0.surf+'|'+R0.dist)||[],all=()=>{const a=[];SR_IDX.forEach((v,k)=>{const q=k.split('|');if(q[1]===R0.surf&&+q[2]===R0.dist)a.push(...v)});return a},io=r=>ioOf(r.race)===r0io;
@@ -1909,16 +1909,13 @@ function runNote(r){
  return{t:`[${pre}/${lpS}/${act}]`,st};
 }
 function utab(hs,sm,PC){const th=['前走','前々走','3走前','4走前','5走前'],MKS=['◎','〇','▲','△'],pcTag=(SIMR&&SIMR._k===simKey(hs)&&({hi:'Hペース予想(前傾)',single:'単騎マイペース予想',calm:'団子(S〜M)予想'})[SIMR.scn])||((PC&&PC.k==='超ハイ'?'超H':PC&&PC.k==='ハイ'?'H':PC&&PC.k==='超スロー'?'超S':PC&&PC.k==='スロー'?'S':'M')+'ペース予想'),N=hs.length;
- return `<div class="wrap" id="bz"><table class="bz ut"><tr><th class="sk" data-sk="no" title="押すと馬番順">馬番${ski('no')}<br>印・切・気配</th><th>馬名・今回条件・血統<br><span class="skb" data-sk="dg" title="押すと安定度順">安定度${ski('dg')}</span> <span class="skb" data-sk="an" title="押すと激走度順">激走度${ski('an')}</span></th><th>騎手・斤量<br>馬体重<br>間隔・成績</th><th class="sk" data-sk="pop" title="押すと人気順">人気${ski('pop')}<br>単勝</th><th class="sk" data-sk="p" title="押すと推定勝率順">推定勝率${ski('p')}<br><span class="skb" data-sk="pm0" title="押すと純粋勝率順">純粋勝率${ski('pm0')}</span></th><th class="sk" data-sk="ev" title="押すと期待値順">期待値${ski('ev')}</th><th>補正</th>${th.map(t=>`<th>${t}</th>`).join('')}</tr>`+sortHs(hs).map(h=>{const cut=isCut(h),mk=FOC.get(fk(h))||'',sv=sm&&sm.map&&h.sire?sm.map.get(h.sire):null,srk=sm&&sm.top?sm.top.findIndex(x=>x.s===h.sire)+1:0,dsv=sm&&sm.dmap&&h.damsire?sm.dmap.get(h.damsire):null,dsrk=sm&&sm.dtop?sm.dtop.findIndex(x=>x.s===h.damsire)+1:0,sr=SIMR&&SIMR.rows&&SIMR.rows.get(h.no),lcObj=sr&&sr.lapCmp;
+ return `<div class="wrap" id="bz"><table class="bz ut"><tr><th class="sk" data-sk="no" title="押すと馬番順">馬番${ski('no')}<br>印・切・気配</th><th>馬名・今回条件・血統<br><span class="skb" data-sk="dg" title="押すと安定度順">安定度${ski('dg')}</span> <span class="skb" data-sk="an" title="押すと激走度順">激走度${ski('an')}</span></th><th>騎手・斤量<br>馬体重<br>間隔・成績</th><th class="sk" data-sk="p" title="押すと推定勝率順">${(()=>{const m={pop:`<span class="skb" data-sk="pop" title="押すと人気順">人気${ski('pop')}</span>・単勝`,p:`推定勝率${ski('p')}`,pm0:`<span class="skb" data-sk="pm0" title="押すと純粋勝率順">純粋勝率${ski('pm0')}</span>`,ev:`<span class="skb" data-sk="ev" title="押すと期待値順">期待値${ski('ev')}</span>`},ord=['pop','p','pm0','ev'];if(ord.includes(SK))ord.sort((a,b)=>(b===SK)-(a===SK));return ord.map(k=>m[k]).join('<br>')})()}</th>
+${th.map(t=>`<th>${t}</th>`).join('')}</tr>`+sortHs(hs).map(h=>{const cut=isCut(h),mk=FOC.get(fk(h))||'',sv=sm&&sm.map&&h.sire?sm.map.get(h.sire):null,srk=sm&&sm.top?sm.top.findIndex(x=>x.s===h.sire)+1:0,dsv=sm&&sm.dmap&&h.damsire?sm.dmap.get(h.damsire):null,dsrk=sm&&sm.dtop?sm.dtop.findIndex(x=>x.s===h.damsire)+1:0,sr=SIMR&&SIMR.rows&&SIMR.rows.get(h.no),lcObj=sr&&sr.lapCmp;
   const pd=PAD.get(fk(h))||'',pdc=pd==='Good'?'background:rgba(46,158,91,.18);color:#1d6a47;font-weight:700':pd==='Bad'?'background:rgba(192,57,43,.18);color:#c0392b;font-weight:700':'',ct=curCourseTag(h,N);
-  return `<tr class="${mk?'fcs':''}"><td><div style="margin-bottom:4px">${wchip(h)}</div><div class="mk"><select class="fm" data-no="${h.no}" title="印"><option value="">－</option>${MKS.map(m=>`<option${mk===m?' selected':''}>${m}</option>`).join('')}</select><label title="切り(買わない)"><input type="checkbox" class="cu" data-no="${h.no}"${cut?' checked':''}>切</label></div><div style="margin-top:3px"><select class="pds sts" data-no="${h.no}" style="${pdc}" title="気配・パドック"><option value="">気配:－</option><option value="Good"${pd==='Good'?' selected':''}>好気配</option><option value="Bad"${pd==='Bad'?' selected':''}>気配悪</option></select>
-</div></td>
-<td style="line-height:1.28"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:2px"><b class="${cut?'cutn':''}" style="font-size:13px">${mkH(h.mk)}${esc(h.name)}</b><span class="tc bdb" data-no="${h.no}" style="cursor:pointer;font-size:10px;padding:0 4px">詳細</span>${hxBadge(h)}${v8Bd(h.no)}${trigBadges(h)}${simTag(h.no)}</div><div style="margin:2px 0;display:flex;flex-wrap:wrap;align-items:center;gap:3px;font-size:11px"><span style="${ct.st}">${ct.t}</span><select class="sts" data-no="${h.no}" style="margin:0;padding:0 2px;font-size:11px;max-width:86px;${h.so?'font-weight:700;color:var(--g)':''}" title="脚質"><option value="">${h.so?'自動('+esc(h.sa||'?')+')':esc(h.sa||'脚質?')}</option>${Object.keys(STL).map(g=>`<option${h.so===g?' selected':''}>${g}</option>`).join('')}</select><span class="sub">${esc((h.sex||'')+(h.age||''))}${h.stb?'・'+h.stb[0]:''}${h.fl?'・'+esc(h.fl):''}${h.ao?' 終':''}${h.fg?' 緩':''}${h.fsf?' 初':''}</span></div><div class="sub" style="font-size:10.5px;line-height:1.25">父${esc(h.sire||'-')}${srk>=4?'★':srk>=1?'★★':''}${sv?'('+sv.t+'/'+sv.n+')':''} / 母父${esc(h.damsire||'-')}${dsrk>=4?'☆':dsrk>=1?'☆☆':''}${dsv?'('+dsv.t+'/'+dsv.n+')':''}</div></td>
+  return `<tr class="${mk?'fcs':''}"><td><div style="display:flex;flex-direction:column;align-items:center;gap:3px">${wchip(h)}<select class="fm" data-no="${h.no}" title="印" style="width:100%;max-width:52px;text-align:center"><option value="">－</option>${MKS.map(m=>`<option${mk===m?' selected':''}>${m}</option>`).join('')}</select><select class="pds sts" data-no="${h.no}" style="width:100%;max-width:52px;margin:0;padding:1px;font-size:11px;${pdc}" title="気配・パドック"><option value="">気配</option><option value="Good"${pd==='Good'?' selected':''}>好気配</option><option value="Bad"${pd==='Bad'?' selected':''}>気配悪</option></select><label title="切り(買わない)" style="font-size:12px;display:inline-flex;align-items:center;gap:2px;cursor:pointer"><input type="checkbox" class="cu" data-no="${h.no}"${cut?' checked':''}>切</label></div></td>
+<td style="line-height:1.28"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:2px"><b class="${cut?'cutn':''}" style="font-size:13px">${mkH(h.mk)}${esc(h.name)}</b><span class="tc bdb" data-no="${h.no}" style="cursor:pointer;font-size:10px;padding:0 4px">詳細</span>${hxBadge(h)}${v8Bd(h.no)}${trigBadges(h)}${simTag(h.no)}</div><div style="margin:2px 0;display:flex;flex-wrap:wrap;align-items:center;gap:3px;font-size:11px"><span style="${ct.st}">${ct.t}</span><select class="sts" data-no="${h.no}" style="margin:0;padding:0 2px;font-size:11px;max-width:86px;${h.so?'font-weight:700;color:var(--g)':''}" title="脚質"><option value="">${h.so?'自動('+esc(h.sa||'?')+')':esc(h.sa||'脚質?')}</option>${Object.keys(STL).map(g=>`<option${h.so===g?' selected':''}>${g}</option>`).join('')}</select><span class="sub">${esc((h.sex||'')+(h.age||''))}${h.stb?'・'+h.stb[0]:''}${h.fl?'・'+esc(h.fl):''}${h.ao?' 終':''}${h.fg?' 緩':''}${h.fsf?' 初':''}</span></div><div class="sub" style="font-size:10.5px;line-height:1.25">父${esc(h.sire||'-')}${srk>=4?'★':srk>=1?'★★':''}${sv?'('+sv.t+'/'+sv.n+')':''} / 母父${esc(h.damsire||'-')}${dsrk>=4?'☆':dsrk>=1?'☆☆':''}${dsv?'('+dsv.t+'/'+dsv.n+')':''}<br>生産: ${esc(h.breeder||'-')}</div></td>
 <td>${esc(h.jk||'-')} ${h.wt!=null?h.wt+'kg':''}${h.bw?'<br>体重 <b>'+bwTxt(h)+'</b>':''}<br><span class="sub">${gapOf(h)}<br>${recOf(h)}</span></td>
-<td>${h.pop||'-'}人気<br><input type="number" step="0.1" value="${h.odds??''}" data-no="${h.no}"></td>
-<td><span class="bar" style="width:${Math.round(h.p*90)}px"></span><b>${(h.p*100).toFixed(1)}%</b><br><span class="sub" style="color:var(--g);font-weight:700">純粋 ${h.pm0!=null?(h.pm0*100).toFixed(1)+'%':'-'}</span><br><span class="sub">複勝 ${h.pp!=null?(h.pp*100).toFixed(0):'-'}% / 総合${sr&&isFinite(sr.score)?(sr.score>=0?'+':'')+sr.score.toFixed(1):'-'}</span>${lcObj?`<br><span class="sub">持続${lcObj.scaled}pt(${lcObj.rank}位)</span>`:''}</td>
-<td class="ev${h.ok?' up':''}">${h.ev?h.ev.toFixed(2):'-'}</td>
-<td title="馬場 ${h.ag.toFixed(2)} / 体重 ${h.aw.toFixed(2)}(好走時比 ${h.wd==null?'-':h.wd.toFixed(0)}kg) / 展開 ${h.as.toFixed(2)} / 脚質実測 ${(h.acs||0).toFixed(2)} / 種牡馬 ${(h.asr||0).toFixed(2)} / 安定感 ${(h.ast||0).toFixed(2)}${h.ao?' / 大敗連続(終わった扱い)':''}${h.fg?' / 大敗を好走歴で緩和':''}">${h.adjT>=0?'+':''}${h.adjT.toFixed(2)}</td>`
+<td style="min-width:88px">${(()=>{const r={pop:`${h.pop||'-'}人気 <input type="number" step="0.1" value="${h.odds??''}" data-no="${h.no}" style="width:52px;padding:1px 3px;font-size:12px">`,p:`<span class="bar" style="width:${Math.round(h.p*60)}px"></span><b>推定 ${(h.p*100).toFixed(1)}%</b>`,pm0:`<span class="sub" style="color:var(--g);font-weight:700">純粋 ${h.pm0!=null?(h.pm0*100).toFixed(1)+'%':'-'}</span> <span class="sub">(複${h.pp!=null?(h.pp*100).toFixed(0):'-'}%)</span>`,ev:`<span class="ev${h.ok?' up':''}">EV ${h.ev?h.ev.toFixed(2):'-'}</span>`},ord=['pop','p','pm0','ev'];if(ord.includes(SK))ord.sort((a,b)=>(b===SK)-(a===SK));return ord.map(k=>r[k]).join('<br>')})()}${lcObj?`<br><span class="sub">持続${lcObj.scaled}pt(${lcObj.rank}位)</span>`:''}</td>`
  +[0,1,2,3].map(i=>{
    const r=h.runs[i];
    if(!r)return'<td class="run0">-</td>';
@@ -2463,6 +2460,71 @@ function simPanelHtml(hs,PC){try{groupSamePastRaces(hs);const kk=simKey(hs);let 
 /* 描画結果のキャッシュ: レース・オッズ・印・切り・パドック・手動脚質・除外・馬場・格付け・パラメータ・閾値・馬データ版が同じなら再計算しない */
 function renderKey(hs){const p=[CUR_DAY_KEY||'',RACE.venue||'',RACE.dist||'',RACE.title||'',$('#gd').value,$('#rkOv').value,HVER,RECV,SK,SD,EX.size,JSON.stringify(WP),JSON.stringify(LEAD.th||{}),JSON.stringify(BETS)];hs.forEach(h=>{const k=fk(h);p.push(h.no+':'+h.odds+':'+(h.out?1:0)+':'+(FOC.get(k)||'')+(CUT.has(k)?'c':'')+':'+(PAD.get(k)||'')+':'+(STO.get(k)||'')+':'+h.runs.map(r=>r.ex?'1':'0').join(''))});return p.join('|')}
 function clearHorseCache(names){const set=names&&names.length?new Set(names):null,clr=h=>{if(set&&!set.has(h.name))return;h._fc=false;delete h._ar;delete h._pf;delete h._pkL;delete h._hc};(typeof H!=='undefined'&&H?H:[]).forEach(clr);DAY_RACES.forEach(x=>(x.hs||[]).forEach(clr));try{SIM_C.clear()}catch(e){}try{LAPI_C.clear()}catch(e){}SIMR=null;RENDER_CACHE.clear()}
+function bestBuyHtml(hs,ctx,bres){
+  const act=hs.filter(h=>!isCut(h));if(act.length<3)return'';
+  const mkW={'◎':4,'〇':3,'▲':2,'△':1};
+  const ranked=act.map(h=>{
+    const m=FOC.get(fk(h))||'',pd=PAD.get(fk(h))||'';
+    const sc=(mkW[m]||0)*10+(pd==='Good'?3:pd==='Bad'?-4:0)+(h.p||0)*15;
+    return{h,m,pd,sc};
+  }).sort((a,b)=>b.sc-a.sc);
+  const marked=ranked.filter(x=>x.m);
+  const hon=ranked.find(x=>x.m==='◎')||ranked[0];
+  const opp=(marked.length>=2?marked.filter(x=>x.h!==hon.h):ranked.filter(x=>x.h!==hon.h).slice(0,3)).slice(0,4);
+  if(!hon||opp.length<1)return'';
+  const N=act.length,od=hon.h.odds||10,s3=ctx.t3*100;
+  let plan='',tix=[];
+  // 頭数・オッズ・印からベストな券種と500〜1000円の資金配分を決定
+  if(N<=10||od<=2.6){
+    // 少頭数 or 断然人気：点数を絞って馬単・馬連で回収率確保
+    if(hon.m==='◎'&&od<=3.5&&opp.length>=2){
+      plan=`少頭数(${N}頭)・◎1強オッズ(${od}倍)のため、トリガミを防ぐ「馬単1着固定流し」がベスト`;
+      const wts=opp.slice(0,3).map((x,i)=>(i===0?3:i===1?2:1)+(x.pd==='Good'?1:0));
+      const sumW=wts.reduce((a,b)=>a+b,0);
+      tix=opp.slice(0,3).map((x,i)=>({lbl:`馬単 ${hon.h.no}→${x.h.no} (${x.h.name})`,yen:Math.max(100,Math.round(700*wts[i]/sumW/100)*100)}));
+    }else{
+      plan=`少頭数(${N}頭)のため、相手を絞った「馬連流し」がベスト`;
+      tix=opp.slice(0,3).map((x,i)=>({lbl:`馬連 ${Math.min(hon.h.no,x.h.no)}-${Math.max(hon.h.no,x.h.no)} (${x.h.name})`,yen:i===0?300:200}));
+    }
+  }else if(od>=15||!marked.some(x=>x.m==='◎')){
+    // 穴軸 or 混戦：ワイドBOXで高配当と的中率を両立
+    const box=[hon,...opp.slice(0,3)].slice(0,4);
+    plan=`${od>=15?'穴馬軸(単'+od+'倍)':'混戦模様'}・${N}頭立てのため、ヒモ荒れも拾える「ワイド${box.length}頭BOX」がベスト`;
+    combos(box,2).forEach(([a,b])=>{
+      const good=(a.pd==='Good'||b.pd==='Good');
+      tix.push({lbl:`ワイド ${Math.min(a.h.no,b.h.no)}-${Math.max(a.h.no,b.h.no)} (${a.h.name}×${b.h.name})`,yen:good?200:100});
+    });
+  }else{
+    // 標準〜多頭数の中穴・本命：ワイド本線＋三連複ボーナス（計700〜900円）
+    plan=`${N}頭立て・◎単勝${od}倍のバランス型のため、「ワイド流し(本線)＋三連複1頭軸(高配当狙い)」がベスト`;
+    opp.slice(0,3).forEach((x,i)=>{
+      tix.push({lbl:`ワイド ${Math.min(hon.h.no,x.h.no)}-${Math.max(hon.h.no,x.h.no)} (${x.h.name})`,yen:i===0?200:100});
+    });
+    if(opp.length>=3){
+      combos(opp.slice(0,3),2).forEach(([a,b])=>{
+        const ns=[hon.h.no,a.h.no,b.h.no].sort((p,q)=>p-q).join('-');
+        tix.push({lbl:`三連複 ${ns}`,yen:100});
+      });
+    }
+  }
+  // 合計を500〜1000円に調整
+  let tot=tix.reduce((a,b)=>a+b.yen,0);
+  while(tot>1000&&tix.some(x=>x.yen>100)){const mx=tix.slice().sort((a,b)=>b.yen-a.yen)[0];mx.yen-=100;tot-=100}
+  while(tot<500&&tix.length){tix[0].yen+=100;tot+=100}
+  const activePats=bres.filter(o=>o.r.t.length);
+  const patHtml=activePats.length?`<details style="margin-top:6px"><summary style="font-size:12px">登録済み買い目パターンの展開（${activePats.length}件該当）</summary><div class="bets" style="margin-top:6px">${activePats.map(o=>`<div class="bet" style="padding:6px 8px"><b>${esc(o.bp.name)}</b> <span class="sub">(${o.r.t.length}点・${o.r.t.length*100}円)</span><div style="margin-top:3px">${o.r.t.map(x=>`<span class="chip" style="font-size:11px">${esc(fmt(x))}</span>`).join('')}</div></div>`).join('')}</div></details>`:'';
+  const cpTxt=`【${RACE.title||''} ベスト買い目 計${tot}円】\n${plan}\n`+tix.map(x=>`・${x.lbl}：${x.yen}円`).join('\n');
+  return `<div class="panel" style="margin:10px 0;border:2px solid var(--g)">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px">
+      <b style="font-size:15px;color:var(--g)">💰 ベストな買い方・自動資金配分（合計 ${tot}円）</b>
+      <span class="sub" style="margin:0">${marked.length?'あなたの印・気配から算出':'※印未入力のためAI評価上位から仮算出（印を入れると即座に再計算）'}</span>
+    </div>
+    <div style="margin:4px 0 6px;font-size:13px">👉 <b>${esc(plan)}</b></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${tix.map(x=>`<span class="chip" style="font-size:12.5px;padding:3px 8px">${esc(x.lbl)} <b>${x.yen}円</b></span>`).join('')}</div>
+    <div style="margin-top:6px"><button class="sm" id="bbcp" data-t="${esc(cpTxt)}">この買い目をコピー</button><span class="sub" id="bbcm"></span></div>
+    ${patHtml}
+  </div>`;
+}
 function renderPost(fno,sl,sy){const it=DAY_RACES.find(x=>x.key===CUR_DAY_KEY);if(it&&V8){it.badge=({ss:'👑',s:'🔥',a:'✅',b:'⚠️',x:''})[V8.gc]||'';it.hot=['ss','s','a','b'].includes(V8.gc);it.gdSel=$('#gd').value||'';it.rkSel=$('#rkOv').value||''}
  if($('#bz'))$('#bz').scrollLeft=sl;window.scrollTo(0,sy);if(fno){const el=document.querySelector('td input[type=number][data-no="'+fno+'"]');if(el){try{el.focus();el.select&&el.select()}catch(e){}}}markStale()}
 function render(){const sl=($('#bz')||{}).scrollLeft||0,sy=window.scrollY,ae=document.activeElement,fno=(ae&&ae.matches&&ae.matches('td input[type=number]')&&ae.dataset.no)||null;if(MEMO.size>50)MEMO.clear();if(RV.size>1500)RV.clear();
@@ -2485,8 +2547,10 @@ ${provHtml()}${cardGapHtml()}${lapMissHtml(hs)}
 ${(V8=v8Calc(hs),'')}${simPanelHtml(hs,PC)}
 <details id="stdet" style="margin:8px 0"${STAT_GR?' open':''}><summary><b>📚 同条件の血統・騎手ランキング詳細（検索・全順位）</b></summary><div style="margin:6px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px"><span>集計馬場:</span><button class="sm" id="stgrAuto" style="${!STAT_GR?'':'background:transparent;color:inherit;border:1px solid var(--line)'}">自動(当日準拠)</button><span>範囲指定:</span><select id="stgrFrom" style="padding:2px 6px;font-size:12px">${GD_ORD.map((g,i)=>`<option value="${i}"${(STAT_GR?STAT_GR[0]:0)===i?' selected':''}>${g}</option>`).join('')}</select><span>〜</span><select id="stgrTo" style="padding:2px 6px;font-size:12px">${GD_ORD.map((g,i)=>`<option value="${i}"${(STAT_GR?STAT_GR[1]:3)===i?' selected':''}>${g}</option>`).join('')}</select>${STAT_GR?`<span class="sub" style="margin:0">(${statRangeLabel()}で表示中・勝率計算には影響しません)</span>`:''}</div>${sireHtml(sireStats())}${jkHtml(jkStats())}</details>
 <h2>出走馬(印・予想・馬柱)</h2>${utab(hs,sm,PC)}
+${bestBuyHtml(hs,ctx,bres)}
 <div style="margin:10px 0"><button id="cp">結果をコピー</button></div>`;
  const html0=$('#out').innerHTML,bind=()=>{
+ {const bb=$('#bbcp');if(bb)bb.onclick=()=>{const t=bb.dataset.t,m=$('#bbcm'),ok=()=>{if(m)m.textContent=' コピーしました'};try{navigator.clipboard.writeText(t).then(ok,()=>{})}catch(e){}}}
 
  {document.querySelectorAll('input.pvx').forEach(i=>i.onchange=()=>{const h=H.find(x=>x.no==i.dataset.no);if(h){h.out=!i.checked;render();if(CUR_DAY_KEY)saveDayCache()}})}
  {const rd=$('#radd');if(rd)rd.ontoggle=()=>{if(rd.open&&!rd.dataset.done){const bx=$('#radcards');if(bx){bx.innerHTML=RADAR_BUILD();rd.dataset.done='1'}}}}
